@@ -32,6 +32,13 @@ module.exports = {
     port: port,
     open: true,
     proxy: {
+      '/execution-log-api': {
+        target: 'http://127.0.0.1:8420',
+        changeOrigin: true,
+        pathRewrite: { '^/execution-log-api': '' },
+        proxyTimeout: 35000,
+        timeout: 35000
+      },
       '/alert_statistics-api': {
         target: 'http://127.0.0.1:8410',
         changeOrigin: true,
