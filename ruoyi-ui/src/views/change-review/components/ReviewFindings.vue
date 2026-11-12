@@ -27,7 +27,7 @@
     <div v-for="(evidence, i) in item.evidence" :key="i" class="cr-evidence"><button
         @click="$emit('locate', evidence.blockId)">{{ evidence.blockId }} <i
           class="el-icon-top-right" /></button>
-      <blockquote>{{ evidence.quote }}</blockquote>
+      <blockquote>{{ evidence.quote || evidence.description }}</blockquote>
     </div>
     <p v-if="item.suggestion" class="cr-suggestion">{{ item.suggestion }}</p>
   </article>
