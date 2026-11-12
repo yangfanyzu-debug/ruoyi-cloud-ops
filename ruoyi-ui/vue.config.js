@@ -32,6 +32,11 @@ module.exports = {
     port: port,
     open: true,
     proxy: {
+      [process.env.VUE_APP_BASE_API + '/change-review-api']: {
+        target: 'http://127.0.0.1:9320',
+        changeOrigin: true,
+        pathRewrite: { ['^' + process.env.VUE_APP_BASE_API + '/change-review-api']: '/api/change-review' }
+      },
       '/alert_statistics-api': {
         target: 'http://127.0.0.1:8410',
         changeOrigin: true,

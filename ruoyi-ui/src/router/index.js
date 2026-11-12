@@ -114,6 +114,17 @@ export const constantRoutes = [
     meta: { title: 'DOCX预览' }
   },
   {
+    path: '/change-review/workbench/:orderId',
+    component: Layout,
+    hidden: true,
+    children: [{
+      path: '',
+      component: () => import('@/views/change-review/workbench'),
+      name: 'ChangeReviewWorkbench',
+      meta: { title: '变更审核工作台', activeMenu: '/change-review/orders', noCache: true }
+    }]
+  },
+  {
     path: '/report-management/audit-workbench/:reportId',
     component: () => import('@/views/report-management/audit-workbench/index'),
     hidden: true,

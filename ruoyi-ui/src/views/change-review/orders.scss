@@ -1,0 +1,71 @@
+@import './review.scss';
+
+.cr-orders {
+  .cr-filters {
+    padding: 20px 20px 2px;
+    border-bottom: 1px solid var(--cr-line);
+  }
+
+  .cr-filters .el-input {
+    width: 220px;
+  }
+
+  .cr-table th {
+    background: #f8faf9;
+    color: #728287;
+    font-weight: 500;
+  }
+
+  .cr-table td {
+    padding: 19px 0;
+  }
+
+  .cr-table .cell {
+    padding: 0 18px;
+  }
+
+  .cr-system-code {
+    display: block;
+    margin-top: 4px;
+    font-size: 11px;
+    color: #8c999b;
+  }
+
+  .cr-table strong {
+    font-weight: 550;
+    color: #344e51;
+  }
+
+  .cr-title-link,
+  .cr-status-link {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .cr-title-link {
+    color: #254e50;
+    line-height: 1.6;
+  }
+
+  .cr-title-link:hover {
+    color: #19776a;
+    text-decoration: underline;
+  }
+
+  .cr-disabled {
+    color: #9aa7a7;
+    font-size: 12px;
+  }
+
+  .cr-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 20px;
+    color: #849290;
+    font-size: 12px;
+  }
+}
