@@ -74,7 +74,11 @@
             controls-position="right"
           />
         </el-form-item>
-        <p class="cr-config-note">预算应小于等于模型实际容量，用于规划全文与分段审核。</p>
+        <el-form-item label="输出预算（tokens）">
+          <el-input-number v-model="model.outputBudget" :min="512" :max="model.contextBudget - 3000"
+            :step="1000" controls-position="right" />
+        </el-form-item>
+        <p class="cr-config-note">上下文预算应小于等于模型实际容量，输出预算须同时覆盖推理过程与正式回复。</p>
         <el-button
           v-hasPermi="['change:config:write']"
           type="primary"
@@ -180,6 +184,7 @@ export default {
         modelName: '',
         apiKey: '',
         contextBudget: 16000,
+          outputBudget: 3000,
         apiKeyConfigured: false
       },
       prompt: {
@@ -279,6 +284,7 @@ export default {
           apiUrl: '',
           modelName: '',
           contextBudget: 16000,
+          outputBudget: 3000,
           ...model,
           apiKey: ''
         }
