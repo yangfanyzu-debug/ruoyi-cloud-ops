@@ -65,7 +65,9 @@
     </el-form>
     <div class="cr-list-heading">
       <strong>变更文档 <span>{{ total }} 条</span></strong>
-      <span><i class="el-icon-refresh" /> 每 10 秒自动更新</span>
+      <span><i :class="hasProcessing ? 'el-icon-refresh' : 'el-icon-circle-check'" />
+        {{ hasProcessing ? '进行中任务每 10 秒自动更新' : '暂无进行中任务，可手动刷新' }}
+      </span>
     </div>
     <el-table
       stripe
@@ -188,6 +190,11 @@ export default {
       generation: 0
     }
   },
+  computed: {
+    hasProcessing() {
+      return this.items.some(row => row.audit && ['pending', 'running'].includes(row.audit.executionStatus))
+    }
+  },
   created() {
     this.load()
   },
@@ -208,6 +215,7 @@ export default {
     displayTime,
     async load(silent = false) {
       clearTimeout(this.timer)
+      this.timer = null
       const generation = ++this.generation
       if (silent !== true) this.loading = true
       try {
@@ -221,7 +229,7 @@ export default {
       } finally {
         if (generation === this.generation) {
           this.loading = false
-          this.timer = setTimeout(() => this.load(true), 10000)
+          if (this.hasProcessing) this.timer = setTimeout(() => this.load(true), 10000)
         }
       }
     },
