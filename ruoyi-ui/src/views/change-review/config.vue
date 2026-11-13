@@ -1,17 +1,5 @@
 <template>
-<div class="cr-page cr-config">
-  <header class="cr-header">
-    <div>
-      <h1>AI审核配置管理</h1>
-      <p class="cr-subtitle">所有系统共用合规规则，每次审核保留发布版本。</p>
-    </div>
-    <el-button
-      size="small"
-      icon="el-icon-refresh"
-      :loading="loading"
-      @click="reload"
-    >刷新</el-button>
-  </header>
+<div class="app-container cr-page cr-config">
   <el-alert
     v-if="error"
     :title="error"
@@ -25,14 +13,15 @@
     class="cr-config-grid"
   >
     <aside class="cr-surface cr-model">
-      <div class="cr-config-heading"><i class="el-icon-connection" />
-        <h2>模型连接</h2>
+      <div class="cr-config-heading">
+        <h2>模型连接配置</h2>
+        <el-button size="mini" icon="el-icon-refresh" :loading="loading" @click="reload">刷新</el-button>
       </div>
       <el-form
         ref="modelForm"
         :model="model"
         :rules="modelRules"
-        label-position="top"
+        :inline="true"
         size="small"
       >
         <el-form-item
@@ -79,12 +68,14 @@
             :step="1000" controls-position="right" />
         </el-form-item>
         <p class="cr-config-note">上下文预算应小于等于模型实际容量，输出预算须同时覆盖推理过程与正式回复。</p>
-        <el-button
-          v-hasPermi="['change:config:write']"
-          type="primary"
-          :loading="savingModel"
-          @click="saveConnection"
-        >保存连接</el-button>
+        <el-form-item>
+          <el-button
+            v-hasPermi="['change:config:write']"
+            type="primary"
+            :loading="savingModel"
+            @click="saveConnection"
+          >保存连接</el-button>
+        </el-form-item>
       </el-form>
       <div class="cr-key-state"><i
           :class="model.apiKeyConfigured ? 'el-icon-circle-check' : 'el-icon-warning-outline'"

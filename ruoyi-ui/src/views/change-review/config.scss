@@ -1,99 +1,92 @@
 @import './review.scss';
 
 .cr-config {
+  min-height: calc(100vh - 84px);
+  background: #f5f7fa;
+
   .cr-config-grid {
     display: grid;
-    grid-template-columns: 310px minmax(0, 1fr);
-    gap: 22px;
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
 
-  .cr-model {
-    padding: 24px;
+  .cr-model,
+  .cr-prompt {
+    padding: 18px 20px;
+    border: 1px solid var(--cr-line);
+    border-radius: 6px;
   }
 
-  .cr-config-heading {
+  .cr-config-heading,
+  .cr-prompt-heading {
     display: flex;
-    gap: 10px;
+    justify-content: space-between;
     align-items: center;
-    padding-bottom: 18px;
-  }
-
-  .cr-config-heading i {
-    color: #19776a;
-    font-size: 20px;
+    gap: 16px;
+    margin-bottom: 16px;
   }
 
   h2 {
-    font-size: 16px;
+    font-size: 15px;
     margin: 0;
     font-weight: 600;
   }
 
-  .el-form--label-top .el-form-item__label {
-    color: #617875;
-    padding: 0 0 6px;
-    font-size: 12px;
+  .cr-model .el-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0 16px;
   }
 
+  .cr-model .el-form-item {
+    margin-right: 0;
+  }
+
+  .cr-model .el-input,
   .cr-model .el-input-number {
-    width: 100%;
+    width: 220px;
   }
 
-  .cr-model .el-button {
-    width: 100%;
-  }
-
-  .cr-config-note {
-    color: var(--cr-muted);
+  .cr-config-note,
+  .cr-key-state {
+    color: #909399;
     font-size: 12px;
     line-height: 1.8;
-    margin: 0 0 18px;
+    margin: 0;
+  }
+
+  .cr-model .cr-config-note {
+    flex-basis: 100%;
+    order: 1;
   }
 
   .cr-key-state {
-    border-top: 1px solid var(--cr-line);
-    margin-top: 24px;
-    padding-top: 18px;
-    font-size: 12px;
-    color: #708a81;
+    margin-top: 8px;
   }
 
   .cr-key-state i {
-    margin-right: 7px;
-  }
-
-  .cr-prompt {
-    padding: 25px;
-  }
-
-  .cr-prompt-heading {
-    display: flex;
-    justify-content: space-between;
-    gap: 20px;
-    margin-bottom: 14px;
+    margin-right: 6px;
   }
 
   .cr-prompt-heading h2 {
-    margin-bottom: 8px;
+    margin-bottom: 6px;
   }
 
   .cr-current-version {
     flex-shrink: 0;
-    color: #19776a;
-    background: #eaf3ef;
-    padding: 7px 10px;
-    height: 29px;
-    border-radius: 5px;
+    color: #409eff;
+    background: #ecf5ff;
+    border: 1px solid #d9ecff;
+    border-radius: 4px;
+    padding: 4px 8px;
     font-size: 12px;
   }
 
   .cr-prompt-input textarea {
-    font-family: 'SFMono-Regular', 'PingFang SC', Consolas, monospace;
+    font-family: Consolas, 'Microsoft YaHei', monospace;
     font-size: 13px;
-    line-height: 1.85;
-    padding: 17px;
-    background: #fafcfb;
+    line-height: 1.8;
   }
 
   .cr-publish-bar {
@@ -104,13 +97,13 @@
     gap: 20px;
   }
 
-  .cr-publish-bar>span {
-    color: var(--cr-muted);
+  .cr-publish-bar > span {
+    color: #909399;
     font-size: 12px;
   }
 
   .cr-publish-bar em {
-    color: #ad7e24;
+    color: #e6a23c;
     font-style: normal;
   }
 
@@ -119,7 +112,7 @@
   }
 
   .cr-rule-preview p {
-    color: #6a7e7a;
+    color: #606266;
     line-height: 1.8;
   }
 
@@ -133,13 +126,6 @@
   }
 
   .cr-prompt-history span {
-    color: var(--cr-muted);
-    font-size: 11px;
-  }
-}
-
-@media(max-width:1000px) {
-  .cr-config .cr-config-grid {
-    grid-template-columns: 1fr;
+    color: #909399;
   }
 }

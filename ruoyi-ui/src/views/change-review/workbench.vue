@@ -2,13 +2,7 @@
 <div class="cr-page cr-workbench">
   <header class="cr-header">
     <div class="cr-workbench-title">
-      <el-button
-        circle
-        size="small"
-        icon="el-icon-back"
-        aria-label="返回变更文档管理"
-        @click="$router.push('/change-review/orders')"
-      />
+      <span class="cr-workbench-mark"><i class="el-icon-document-checked" /></span>
       <div>
         <h1>{{ version ? version.title : '审核工作台' }}</h1>
         <p class="cr-subtitle"><span class="cr-mono">{{ order.changeNo }}</span><span v-if="version"> ·

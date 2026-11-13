@@ -115,14 +115,10 @@ export const constantRoutes = [
   },
   {
     path: '/change-review/workbench/:orderId',
-    component: Layout,
+    component: () => import('@/views/change-review/workbench'),
     hidden: true,
-    children: [{
-      path: '',
-      component: () => import('@/views/change-review/workbench'),
-      name: 'ChangeReviewWorkbench',
-      meta: { title: '变更审核工作台', activeMenu: '/change-review/orders', noCache: true }
-    }]
+    name: 'ChangeReviewWorkbench',
+    meta: { title: '变更审核工作台' }
   },
   {
     path: '/report-management/audit-workbench/:reportId',

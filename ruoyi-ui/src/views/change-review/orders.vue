@@ -1,17 +1,5 @@
 <template>
-<div class="cr-page cr-orders">
-  <header class="cr-header">
-    <div>
-      <h1>变更文档管理</h1>
-      <p class="cr-subtitle">查看上线前合规审核，追溯每次提交与人工确认。</p>
-    </div>
-    <el-button
-      size="small"
-      icon="el-icon-refresh"
-      :loading="loading"
-      @click="load"
-    >刷新</el-button>
-  </header>
+<div class="app-container cr-page cr-orders">
   <el-alert
     v-if="error"
     :title="error"
@@ -22,12 +10,13 @@
   />
   <section class="cr-surface">
     <el-form
+      :model="query"
       :inline="true"
       size="small"
       class="cr-filters"
       @submit.native.prevent="search"
     >
-      <el-form-item>
+      <el-form-item label="变更文档">
         <el-input
           v-model="query.keyword"
           clearable
@@ -37,7 +26,7 @@
           @keyup.enter.native="search"
         />
       </el-form-item>
-      <el-form-item>
+      <el-form-item label="系统">
         <el-input
           v-model="query.system"
           clearable
@@ -46,7 +35,7 @@
           @keyup.enter.native="search"
         />
       </el-form-item>
-      <el-form-item>
+      <el-form-item label="合规状态">
         <el-select
           v-model="query.status"
           clearable
@@ -66,9 +55,12 @@
       <el-form-item>
         <el-button
           type="primary"
+          size="mini"
+          icon="el-icon-search"
           native-type="submit"
         >查询</el-button>
-        <el-button @click="reset">重置</el-button>
+        <el-button size="mini" icon="el-icon-refresh-left" @click="reset">重置</el-button>
+        <el-button size="mini" icon="el-icon-refresh" :loading="loading" @click="load">刷新</el-button>
       </el-form-item>
     </el-form>
     <el-table
@@ -138,17 +130,14 @@
         <div class="cr-empty">{{ error ? '加载失败，请刷新重试' : '暂无变更文档，等待批次服务登记' }}</div>
       </template>
     </el-table>
-    <div class="cr-pagination"><span>共 {{ total }} 个变更单</span>
-      <el-pagination
-        :current-page.sync="query.pageNum"
-        :page-size.sync="query.pageSize"
-        :total="total"
-        :page-sizes="[10,20,50]"
-        layout="sizes, prev, pager, next"
-        @size-change="search"
-        @current-change="load"
-      />
-    </div>
+    <pagination
+      v-show="total > 0"
+      :total="total"
+      :page.sync="query.pageNum"
+      :limit.sync="query.pageSize"
+      :page-sizes="[10, 20, 50]"
+      @pagination="load"
+    />
   </section>
 </div>
 </template>
@@ -240,7 +229,9 @@ export default {
       this.load()
     },
     open(row) {
-      this.$router.push(`/change-review/workbench/${row.orderId}`)
+      // 与报告中心一致，工作台独立打开，保留管理页的筛选及分页。
+      const route = this.$router.resolve({ path: `/change-review/workbench/${row.orderId}` })
+      window.open(route.href, '_blank', 'noopener')
     },
     summary(row) {
       const audit = row.audit
