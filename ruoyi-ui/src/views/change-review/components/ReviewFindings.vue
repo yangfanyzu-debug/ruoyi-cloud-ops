@@ -36,7 +36,7 @@
     <template v-else>已处理 {{ audit.result.coverage.blocks }} 个内容块 ·
       {{ audit.result.coverage.completedChunks }}/{{ audit.result.coverage.chunks }} 个分段</template>
   </div>
-  <div class="cr-audit-actions">
+  <div v-if="showActions" class="cr-audit-actions">
     <el-button v-hasPermi="['change:review:retry']" size="small" :disabled="!audit.isFinished"
       :loading="acting" @click="$emit('retry')">重新审核</el-button>
     <el-button v-hasPermi="['change:review:confirm']" type="primary" size="small" :disabled="!canConfirm"
@@ -60,6 +60,7 @@ export default {
       type: Object,
       default: null
     },
+    showActions: { type: Boolean, default: true },
     canConfirm: Boolean,
     acting: Boolean
   },

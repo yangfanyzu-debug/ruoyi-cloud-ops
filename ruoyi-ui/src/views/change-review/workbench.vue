@@ -81,72 +81,17 @@
       </div>
     </section>
     <section class="cr-review cr-surface">
-      <div class="cr-pane-bar"><strong>合规审核</strong>
-        <review-status
-          v-if="audit"
-          :status="audit.effectiveStatus"
-        />
+      <div class="cr-pane-bar">
+        <div><strong>审核记录与变更 Agent</strong>
+          <p class="cr-subtitle">当前对话：v{{ version.versionNo }} · 审核 #{{ auditId }}</p>
+        </div>
+        <review-status v-if="audit" :status="audit.effectiveStatus" />
       </div>
-      <div class="cr-audit-picker">
-        <el-select
-          v-model="auditId"
-          size="small"
-          aria-label="审核记录"
-          @change="changeAudit"
-        >
-          <el-option
-            v-for="item in version.audits"
-            :key="item.id"
-            :value="item.id"
-            :label="`审核 #${item.id} · ${displayTime(item.createdAt)}`"
-          />
-        </el-select><span
-          v-if="audit"
-          class="cr-rule-version"
-        >规则 v{{ audit.promptVersion }}</span>
-      </div>
-      <el-tabs
-        v-model="tab"
-        class="cr-review-tabs"
-      >
-        <el-tab-pane
-          label="审核发现"
-          name="findings"
-        ><review-findings :audit="audit" :can-confirm="canConfirm" :acting="acting" @locate="locate" @retry="retry" @confirm="confirmationOpen = true" /></el-tab-pane>
-        <el-tab-pane
-          label="Agent 对话"
-          name="chat"
-        ><review-chat ref="chatPane" :version-no="version.versionNo" :audit-id="auditId" :audit="audit" :messages="messages" :question.sync="question" :sending="sending" :chat-busy="chatBusy" @send="send" /></el-tab-pane>
-        <el-tab-pane
-          label="历史记录"
-          name="history"
-        >
-          <div class="cr-history">
-            <section
-              v-for="item in order.versions"
-              :key="item.id"
-            >
-              <h3>v{{ item.versionNo }} <small>{{ displayTime(item.createdAt) }}</small></h3><button
-                class="cr-history-file"
-                @click="changeVersion(item.id)"
-              >{{ item.fileName }}</button><button
-                v-for="record in item.audits"
-                :key="record.id"
-                class="cr-history-audit"
-                @click="selectHistorical(item.id, record.id)"
-              >
-                <div><span>审核 #{{ record.id }}</span>
-                  <review-status :status="record.effectiveStatus" />
-                </div>
-                <p>{{ record.summary || (record.error && record.error.message) || '等待审核结果' }}</p>
-                <small>{{ displayTime(record.createdAt) }} · 规则 v{{ record.promptVersion }}</small>
-                <p v-if="record.confirmation">人工确认 · {{ record.confirmation.author }} ·
-                  {{ record.confirmation.reason }}</p>
-              </button>
-            </section>
-          </div>
-        </el-tab-pane>
-      </el-tabs>
+      <review-chat ref="chatPane" :version-no="version.versionNo" :audit-id="auditId" :audit="audit"
+        :threads="threads" :conversations="conversations" :message-errors="messageErrors"
+        :question.sync="question" :sending="sending" :chat-busy="chatBusy" :can-confirm="canConfirm" :acting="acting"
+        @select="selectHistorical" @locate="locate" @retry="retry" @confirm="confirmationOpen = true"
+        @reload-messages="reloadMessages" @send="send" />
     </section>
   </div>
   <div
@@ -183,8 +128,8 @@
 </template>
 
 <script>
-import ReviewFindings from './components/ReviewFindings'
 import ReviewChat from './components/ReviewChat'
+import { auditThreads, loadConversations } from './conversation'
 import ReviewStatus from './components/ReviewStatus'
 import {
   getOrder,
@@ -204,7 +149,6 @@ export default {
   name: 'ChangeReviewWorkbench',
   components: {
     ReviewStatus,
-    ReviewFindings,
     ReviewChat
   },
   data() {
@@ -214,11 +158,11 @@ export default {
       },
       versionId: null,
       auditId: null,
-      messages: [],
+      conversations: {},
+      messageErrors: {},
       preview: '',
       previewUrl: '',
       anchor: '',
-      tab: 'findings',
       loading: false,
       previewLoading: false,
       previewError: '',
@@ -241,6 +185,12 @@ export default {
     audit() {
       return this.version && this.version.audits.find(item => item.id === this.auditId)
     },
+    threads() {
+      return auditThreads(this.order.versions)
+    },
+    messages() {
+      return this.conversations[this.auditId] || []
+    },
     chatBusy() {
       return this.messages.some(item => ['pending', 'running'].includes(item.status))
     },
@@ -253,6 +203,8 @@ export default {
     '$route.params.orderId'() {
       this.versionId = null
       this.auditId = null
+      this.conversations = {}
+      this.messageErrors = {}
       this.previewGeneration++
       this.messageGeneration++
       this.load()
@@ -279,8 +231,12 @@ export default {
         if (generation !== this.generation) return
         this.order = order;
         this.error = ''
-        if (!this.versionId) this.changeVersion(order.latestVersionId)
+        const initial = !this.versionId
+        if (initial) this.changeVersion(order.latestVersionId, false)
         await this.loadMessages()
+        if (initial && generation === this.generation) {
+          this.$nextTick(() => this.$refs.chatPane && this.$refs.chatPane.scrollToAudit(this.auditId))
+        }
       } catch (error) {
         if (generation === this.generation) this.error = errorMessage(error)
       } finally {
@@ -290,25 +246,22 @@ export default {
         }
       }
     },
-    changeVersion(id) {
-      this.versionId = id;
-      this.auditId = this.version && this.version.audit ? this.version.audit.id : null;
-      this.question = '';
-      this.messages = [];
-      this.anchor = '';
-      this.loadPreview();
-      this.loadMessages()
+    changeVersion(id, refreshMessages = true) {
+      const version = this.order.versions.find(item => item.id === id)
+      this.selectHistorical(id, version && version.audit ? version.audit.id : null, refreshMessages)
     },
-    changeAudit() {
-      this.question = '';
-      this.messages = [];
-      this.loadMessages()
-    },
-    selectHistorical(versionId, auditId) {
-      this.changeVersion(versionId);
-      this.auditId = auditId;
-      this.loadMessages();
-      this.tab = 'findings'
+    selectHistorical(versionId, auditId, refreshMessages = true) {
+      const changedVersion = this.versionId !== versionId
+      this.versionId = versionId
+      this.auditId = auditId
+      this.question = ''
+      this.reason = ''
+      this.confirmationOpen = false
+      if (changedVersion) {
+        this.anchor = ''
+        this.loadPreview()
+      }
+      if (refreshMessages) this.loadMessages()
     },
     async loadPreview() {
       const generation = ++this.previewGeneration
@@ -330,19 +283,34 @@ export default {
         if (generation === this.previewGeneration) this.previewLoading = false
       }
     },
-    async loadMessages() {
+    async loadMessages(forceId) {
       const generation = ++this.messageGeneration
-      if (!this.auditId) return
-      const auditId = this.auditId
-      try {
-        const data = await getMessages(auditId);
-        if (generation === this.messageGeneration && auditId === this.auditId) this.messages = data
-      } catch (error) {
-        if (generation === this.messageGeneration) this.error = errorMessage(error)
-      }
+      const threads = this.threads.filter(({ audit }) => {
+        const messages = this.conversations[audit.id]
+        return audit.id === forceId || audit.id === this.auditId || !messages ||
+          messages.some(item => ['pending', 'running'].includes(item.status))
+      })
+      // 优先加载当前对话；历史记录多时仍能及时继续追问。
+      threads.sort((a, b) => Number(b.audit.id === this.auditId) - Number(a.audit.id === this.auditId))
+      await loadConversations(threads, async ({ audit }) => {
+        if (generation !== this.messageGeneration) return
+        try {
+          const messages = await getMessages(audit.id)
+          if (generation !== this.messageGeneration) return
+          this.$set(this.conversations, audit.id, messages)
+          this.$delete(this.messageErrors, audit.id)
+        } catch (error) {
+          if (generation === this.messageGeneration) this.$set(this.messageErrors, audit.id, errorMessage(error))
+        }
+      })
     },
-    locate(id) {
-      if (/^b\d+$/.test(id)) this.anchor = id
+    reloadMessages(auditId) {
+      this.loadMessages(auditId)
+    },
+    locate(id, versionId, auditId) {
+      if (!/^b\d+$/.test(id)) return
+      if (versionId !== this.versionId || auditId !== this.auditId) this.selectHistorical(versionId, auditId)
+      this.anchor = id
     },
     async download() {
       try {
@@ -352,12 +320,15 @@ export default {
       }
     },
     async retry() {
+      const versionId = this.versionId
       this.acting = true;
       try {
-        const result = await retryAudit(this.versionId);
-        await this.load();
-        this.auditId = result.auditId;
-        this.loadMessages()
+        const result = await retryAudit(versionId)
+        await this.load()
+        if (this.versionId === versionId) {
+          this.selectHistorical(versionId, result.auditId)
+          this.$nextTick(() => this.$refs.chatPane && this.$refs.chatPane.scrollToAudit(result.auditId))
+        }
       } catch (error) {
         this.$message.error(errorMessage(error))
       } finally {
@@ -380,13 +351,15 @@ export default {
     async send() {
       if (!this.question.trim() || this.sending || this.chatBusy || !this.audit || !this.audit.isFinished)
         return
+      const auditId = this.auditId
+      const question = this.question.trim()
       this.sending = true
       try {
-        await sendMessage(this.auditId, this.question.trim());
-        this.question = '';
-        await this.loadMessages();
-        this.$nextTick(() => {
-          if (this.$refs.chatPane) this.$refs.chatPane.scrollToEnd()
+        await sendMessage(auditId, question)
+        if (this.auditId === auditId && this.question.trim() === question) this.question = ''
+        await this.loadMessages(auditId)
+        if (this.auditId === auditId) this.$nextTick(() => {
+          if (this.$refs.chatPane) this.$refs.chatPane.scrollToConversation(auditId)
         })
       } catch (error) {
         this.$message.error(errorMessage(error))
