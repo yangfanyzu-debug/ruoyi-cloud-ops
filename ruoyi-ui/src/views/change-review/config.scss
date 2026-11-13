@@ -129,3 +129,47 @@
     color: #909399;
   }
 }
+
+.cr-config {
+  .cr-config-tabs > .el-tabs__header {
+    margin: -6px 0 22px;
+  }
+
+  .cr-config-tabs .el-tabs__item .el-tag {
+    margin-left: 6px;
+  }
+
+  .cr-business-placeholder {
+    min-height: 360px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 32px 16px;
+  }
+
+  .cr-placeholder-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    background: #f4f6f9;
+    color: #a8b4c3;
+    border-radius: 50%;
+    font-size: 30px;
+    margin-bottom: 18px;
+  }
+
+  .cr-business-placeholder p {
+    color: #909399;
+    font-size: 13px;
+    line-height: 1.8;
+    margin: 8px 0 0;
+  }
+
+  .cr-business-placeholder .el-button {
+    margin-top: 22px;
+  }
+}

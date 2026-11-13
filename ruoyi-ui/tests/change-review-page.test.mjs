@@ -24,4 +24,21 @@ const router = fs.readFileSync('src/router/index.js', 'utf8')
 const route = router.slice(router.indexOf("path: '/change-review/workbench/:orderId'"), router.indexOf("path: '/report-management/audit-workbench"))
 assert.match(route, /component: \(\) => import\('@\/views\/change-review\/workbench'\)/)
 assert.doesNotMatch(route, /component: Layout|children:/)
+// 自动更新应静默刷新，避免每十秒用遮罩打断列表阅读。
+const loadBody = orders.match(/async load\(silent = false\) \{([\s\S]*?)\n    \},/)[1]
+let scheduled
+const load = vm.runInNewContext(`(async function(silent = false) { ${loadBody} })`, {
+  clearTimeout() {},
+  setTimeout(callback, delay) { scheduled = { callback, delay }; return 1 },
+  async listOrders() { return { items: [], total: 0 } },
+  errorMessage: error => error.message
+})
+for (const [silent, expected] of [[true, [false]], [false, [true, false]]]) {
+  const updates = []
+  const context = { generation: 0, query: {}, timer: null }
+  Object.defineProperty(context, 'loading', { set(value) { updates.push(value) } })
+  await load.call(context, silent)
+  assert.deepEqual(updates, expected)
+  assert.equal(scheduled.delay, 10000)
+}
 console.log('change-review-page test passed')

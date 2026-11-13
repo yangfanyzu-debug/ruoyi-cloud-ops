@@ -82,6 +82,9 @@
         />{{ model.apiKeyConfigured ? '密钥已保存在服务端' : '尚未配置密钥' }}</div>
     </aside>
     <main class="cr-surface cr-prompt">
+      <el-tabs v-model="ruleTab" class="cr-config-tabs">
+        <el-tab-pane name="compliance">
+          <span slot="label"><i class="el-icon-document-checked" /> 合规审核规则</span>
       <div class="cr-prompt-heading">
         <div>
           <h2>全局合规规则</h2>
@@ -147,6 +150,18 @@
           <p v-if="!versions.length">当前使用内置默认规则，尚无自定义发布。</p>
         </el-collapse-item>
       </el-collapse>
+        </el-tab-pane>
+        <el-tab-pane name="business">
+          <span slot="label">业务审核规则 <el-tag size="mini" type="info" effect="plain">暂未启用</el-tag></span>
+          <div class="cr-business-placeholder">
+            <span class="cr-placeholder-icon"><i class="el-icon-connection" /></span>
+            <h2>业务审核规则暂未启用</h2>
+            <p>二期将按系统维护业务审核提示词，结合变更文档与业务 JSON 数据进行审核。</p>
+            <p>当前仅执行全局合规审核。</p>
+            <el-button size="small" disabled>业务规则配置暂未开放</el-button>
+          </div>
+        </el-tab-pane>
+      </el-tabs>
     </main>
   </div>
 </div>
@@ -170,6 +185,7 @@ export default {
   name: 'ChangeReviewConfig',
   data() {
     return {
+      ruleTab: 'compliance',
       model: {
         apiUrl: '',
         modelName: '',

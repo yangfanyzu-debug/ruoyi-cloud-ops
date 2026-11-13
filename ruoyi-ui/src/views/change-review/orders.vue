@@ -63,7 +63,12 @@
         <el-button size="mini" icon="el-icon-refresh" :loading="loading" @click="load">刷新</el-button>
       </el-form-item>
     </el-form>
+    <div class="cr-list-heading">
+      <strong>变更文档 <span>{{ total }} 条</span></strong>
+      <span><i class="el-icon-refresh" /> 每 10 秒自动更新</span>
+    </div>
     <el-table
+      stripe
       v-loading="loading"
       :data="items"
       class="cr-table"
@@ -71,29 +76,30 @@
     >
       <el-table-column
         label="系统"
-        min-width="130"
-      ><template slot-scope="{row}"><strong>{{ row.systemName }}</strong><small
+        min-width="120"
+      ><template slot-scope="{row}"><el-tooltip :content="row.systemName" placement="top"><strong class="cr-system-name">{{ row.systemName }}</strong></el-tooltip><small
             class="cr-system-code">{{ row.systemCode }}</small></template></el-table-column>
       <el-table-column
         label="变更文档标题"
-        min-width="240"
+        min-width="205"
       ><template slot-scope="{row}"><button
             class="cr-title-link"
             @click="open(row)"
-          >{{ row.title }}</button></template></el-table-column>
+            title="在新标签页打开工作台"
+          >{{ row.title }}</button>
+          <div class="cr-document-meta"><el-tag size="mini" type="info" effect="plain">{{ row.changeType }}</el-tag><span>文档 v{{ row.versionNo }}</span></div>
+        </template></el-table-column>
       <el-table-column
         label="变更单号"
-        min-width="180"
-      ><template slot-scope="{row}"><span class="cr-mono">{{ row.changeNo }}</span><small
-            class="cr-system-code"
-          >v{{ row.versionNo }}</small></template></el-table-column>
+        min-width="160"
+      ><template slot-scope="{row}"><span class="cr-order-number">{{ row.changeNo }}</span></template></el-table-column>
       <el-table-column
         label="最新登记时间"
-        min-width="170"
-      ><template slot-scope="{row}">{{ displayTime(row.createdAt) }}</template></el-table-column>
+        width="130"
+      ><template slot-scope="{row}"><span class="cr-date">{{ displayTime(row.createdAt).split(' ')[0] }}</span><small class="cr-system-code">{{ displayTime(row.createdAt).split(' ')[1] }}</small></template></el-table-column>
       <el-table-column
         label="合规审核状态"
-        min-width="135"
+        width="116"
       ><template slot-scope="{row}"><button
             class="cr-status-link"
             @click="open(row)"
@@ -102,27 +108,32 @@
           </button></template></el-table-column>
       <el-table-column
         label="业务审核状态"
-        width="125"
-      ><span class="cr-disabled">暂未启用</span></el-table-column>
+        width="110"
+      ><el-tag size="mini" type="info" effect="plain">暂未启用</el-tag></el-table-column>
       <el-table-column
         label="最新审核总结"
-        min-width="220"
-        show-overflow-tooltip
-      ><template slot-scope="{row}">{{ summary(row) }}</template></el-table-column>
+        min-width="222"
+      ><template slot-scope="{row}">
+          <el-tooltip :content="summary(row)" placement="top" :open-delay="400">
+            <button class="cr-summary-link" @click="open(row)">{{ summary(row) }}</button>
+          </el-tooltip>
+        </template></el-table-column>
       <el-table-column
         label="操作"
-        width="135"
+        width="118"
         fixed="right"
       ><template slot-scope="{row}">
           <el-button
             type="text"
-            size="small"
+            size="mini"
+            icon="el-icon-view"
             @click="open(row)"
           >详情</el-button>
           <el-button
             v-hasPermi="['change:review:download']"
             type="text"
-            size="small"
+            size="mini"
+            icon="el-icon-download"
             @click="download(row)"
           >下载</el-button>
         </template></el-table-column>
@@ -195,10 +206,10 @@ export default {
   },
   methods: {
     displayTime,
-    async load() {
+    async load(silent = false) {
       clearTimeout(this.timer)
       const generation = ++this.generation
-      this.loading = true
+      if (silent !== true) this.loading = true
       try {
         const data = await listOrders(this.query)
         if (generation !== this.generation) return
@@ -210,7 +221,7 @@ export default {
       } finally {
         if (generation === this.generation) {
           this.loading = false
-          this.timer = setTimeout(() => this.load(), 10000)
+          this.timer = setTimeout(() => this.load(true), 10000)
         }
       }
     },

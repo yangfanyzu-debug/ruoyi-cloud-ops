@@ -47,8 +47,77 @@
     text-decoration: underline;
   }
 
-  .cr-disabled {
+}
+
+.cr-orders {
+  .cr-list-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 18px 0 12px;
+    font-size: 14px;
+  }
+
+  .cr-list-heading > span,
+  .cr-list-heading strong > span {
+    font-size: 12px;
+    color: #909399;
+    font-weight: 400;
+    margin-left: 8px;
+  }
+
+  .cr-table td {
+    padding: 14px 0;
+  }
+
+  .cr-system-name {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cr-title-link,
+  .cr-summary-link {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+
+  .cr-document-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 7px;
     color: #909399;
     font-size: 12px;
+  }
+
+  .cr-date {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .cr-order-number {
+    color: #606266;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .cr-summary-link {
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    color: #606266;
+    text-align: left;
+    font: inherit;
+    line-height: 1.7;
+  }
+
+  .cr-summary-link:hover {
+    color: #409eff;
   }
 }
