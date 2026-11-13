@@ -2,6 +2,10 @@
 
 .cr-orders {
   .cr-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 16px;
     padding: 16px 16px 0;
     margin-bottom: 14px;
     border: 1px solid #e4e7ed;
@@ -9,8 +13,23 @@
     background: #f8fafc;
   }
 
-  .cr-filters .el-input {
+  .cr-filters .el-form-item {
+    flex: 0 0 auto;
+    margin-right: 0;
+    margin-bottom: 16px;
+  }
+
+  .cr-filters .el-form-item__label {
+    white-space: nowrap;
+  }
+
+  .cr-filters .el-form-item__content > .el-input {
     width: 220px;
+  }
+
+  // el-select 内部也使用 el-input，不能继承普通文本框的固定宽度。
+  .cr-filters .el-select .el-input {
+    width: 100%;
   }
 
   .cr-filters .el-select {
