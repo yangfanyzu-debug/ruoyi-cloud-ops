@@ -1,0 +1,32 @@
+/**
+ * 后端统一用 UTC 存时间并以 ISO 串返回，前端要转成本地时区显示。
+ * 不能直接切字符串——那会把 UTC 时间当成本地时间，差一个时区。
+ */
+
+function pad(value) {
+  return String(value).padStart(2, '0')
+}
+
+export function formatDateTime(value, withSeconds = false) {
+  if (!value) {
+    return '-'
+  }
+  const date = new Date(value)
+  if (isNaN(date.getTime())) {
+    return String(value)
+  }
+  const day = date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate())
+  const time = pad(date.getHours()) + ':' + pad(date.getMinutes())
+  return withSeconds ? day + ' ' + time + ':' + pad(date.getSeconds()) : day + ' ' + time
+}
+
+export function formatClock(value) {
+  if (!value) {
+    return ''
+  }
+  const date = new Date(value)
+  if (isNaN(date.getTime())) {
+    return ''
+  }
+  return pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds())
+}

@@ -37,6 +37,11 @@ module.exports = {
         changeOrigin: true,
         pathRewrite: { ['^' + process.env.VUE_APP_BASE_API + '/change-review-api']: '/api/change-review' }
       },
+      [process.env.VUE_APP_BASE_API + '/document-center-api']: {
+        target: 'http://127.0.0.1:9321',
+        changeOrigin: true,
+        pathRewrite: { ['^' + process.env.VUE_APP_BASE_API + '/document-center-api']: '/api/document-center' }
+      },
       '/alert_statistics-api': {
         target: 'http://127.0.0.1:8410',
         changeOrigin: true,

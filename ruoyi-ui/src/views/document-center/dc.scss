@@ -1,0 +1,342 @@
+// 文档中心设计令牌与基础件。
+// 沿用 change-review 的发丝线、无阴影、冷灰底与靛蓝交互色，
+// 结论三态另用印章色，避免 Element 默认 success/danger/warning 的刺眼与语义弱。
+.dc-workbench {
+  --dc-ink: #1f2733;
+  --dc-ink-soft: #4a5666;
+  --dc-muted: #8a94a6;
+  --dc-line: #dde3ec;
+  --dc-line-soft: #eaeef4;
+  --dc-surface: #fff;
+  --dc-page: #f0f3f7;
+  --dc-accent: #409eff;
+  --dc-pass: #0e9f6e;
+  --dc-fail: #d64b4b;
+  --dc-review: #c18401;
+  --dc-mono: Consolas, 'SF Mono', Menlo, 'Microsoft YaHei', monospace;
+
+  padding: 20px;
+  color: var(--dc-ink);
+  font-size: 13px;
+}
+
+.dc-mono {
+  font-family: var(--dc-mono);
+  font-size: 12px;
+}
+
+.dc-muted {
+  color: var(--dc-muted);
+}
+
+/* ---------- 面板 ---------- */
+
+.dc-panel {
+  background: var(--dc-surface);
+  border: 1px solid var(--dc-line);
+  border-radius: 6px;
+}
+
+.dc-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--dc-line-soft);
+
+  h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+  }
+}
+
+.dc-panel-body {
+  padding: 18px;
+}
+
+/* ---------- 状态徽标 ---------- */
+
+.dc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &.is-uploaded {
+    color: #6b7686;
+    background: #f1f4f8;
+  }
+
+  &.is-reviewing {
+    color: var(--dc-accent);
+    background: #ecf5ff;
+  }
+
+  &.is-completed {
+    color: var(--dc-pass);
+    background: #e8f6f0;
+  }
+
+  &.is-failed {
+    color: var(--dc-fail);
+    background: #fdeeee;
+  }
+}
+
+/* ---------- 结论判词 ---------- */
+
+.dc-verdict {
+  border-radius: 6px;
+  padding: 18px 20px;
+  border: 1px solid transparent;
+
+  &.is-pass {
+    background: #f1faf6;
+    border-color: #cbeade;
+  }
+
+  &.is-fail {
+    background: #fdf3f3;
+    border-color: #f3d3d3;
+  }
+
+  &.is-review {
+    background: #fdf8ee;
+    border-color: #f0e0bd;
+  }
+}
+
+.dc-verdict-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dc-verdict-word {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  line-height: 1.2;
+
+  .is-pass & {
+    color: var(--dc-pass);
+  }
+
+  .is-fail & {
+    color: var(--dc-fail);
+  }
+
+  .is-review & {
+    color: var(--dc-review);
+  }
+}
+
+.dc-verdict-note {
+  color: var(--dc-muted);
+  font-size: 12px;
+}
+
+.dc-verdict-summary {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--dc-ink-soft);
+}
+
+/* ---------- 问题清单 ---------- */
+
+.dc-findings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dc-finding {
+  border: 1px solid var(--dc-line);
+  border-left: 3px solid var(--dc-line);
+  border-radius: 5px;
+  padding: 13px 15px;
+  background: #fff;
+
+  &.is-high {
+    border-left-color: var(--dc-fail);
+  }
+
+  &.is-medium {
+    border-left-color: var(--dc-review);
+  }
+
+  &.is-low {
+    border-left-color: #9aa5b5;
+  }
+}
+
+.dc-finding-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dc-finding-severity {
+  flex-shrink: 0;
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 3px;
+  line-height: 18px;
+
+  .is-high & {
+    color: var(--dc-fail);
+    background: #fdeeee;
+  }
+
+  .is-medium & {
+    color: var(--dc-review);
+    background: #fdf5e6;
+  }
+
+  .is-low & {
+    color: #6b7686;
+    background: #f1f4f8;
+  }
+}
+
+.dc-finding-issue {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.dc-finding-basis {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.85;
+  color: var(--dc-ink-soft);
+}
+
+.dc-quote {
+  margin: 9px 0 0;
+  padding: 9px 12px;
+  background: #f6f8fb;
+  border-radius: 4px;
+  font-family: var(--dc-mono);
+  font-size: 12px;
+  line-height: 1.75;
+  color: #55606f;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.dc-finding-suggestion {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--dc-accent);
+}
+
+/* ---------- 表单 ---------- */
+
+.dc-label {
+  display: block;
+  color: var(--dc-muted);
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.dc-prompt-input textarea {
+  font-family: var(--dc-mono);
+  font-size: 13px;
+  line-height: 1.9;
+  color: var(--dc-ink);
+}
+
+.dc-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.dc-hint {
+  color: var(--dc-muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.dc-empty {
+  padding: 56px 20px;
+  text-align: center;
+  color: var(--dc-muted);
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+// vue-office 默认把页面阴影区刷成中灰，压暗后文档正文反而不好读。
+// 放在未 scoped 的共享表里，用祖先选择器限定作用范围，避免 /deep/ 与 scss 冲突。
+.dc-desk-preview .docx-wrapper {
+  background: #eaeef4;
+}
+
+/* ---------- 统计筛选条 ---------- */
+
+.dc-stats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--dc-line-soft);
+  border-bottom: 1px solid var(--dc-line-soft);
+}
+
+.dc-stat {
+  border: 0;
+  background: #fff;
+  padding: 14px 16px;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  transition: background 0.18s ease;
+
+  &:hover {
+    background: #f6f8fb;
+  }
+
+  &.is-on {
+    background: #eef5ff;
+
+    .dc-stat-value {
+      color: var(--dc-accent);
+    }
+  }
+}
+
+.dc-stat-value {
+  display: block;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--dc-ink);
+}
+
+.dc-stat-label {
+  display: block;
+  color: var(--dc-muted);
+  font-size: 12px;
+  margin-top: 4px;
+}

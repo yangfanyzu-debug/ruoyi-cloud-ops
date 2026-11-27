@@ -62,6 +62,12 @@ logs/
 nohup.out
 *.pid
 
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
 ######################################################################
 # Archives
 *.zip

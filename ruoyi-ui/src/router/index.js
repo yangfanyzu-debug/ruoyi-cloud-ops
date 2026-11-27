@@ -125,6 +125,12 @@ export const constantRoutes = [
     component: () => import('@/views/report-management/audit-workbench/index'),
     hidden: true,
     meta: { title: 'AI审核工作台' }
+  },
+  {
+    path: '/document-center/workbench/:documentId',
+    component: () => import('@/views/document-center/workbench'),
+    hidden: true,
+    meta: { title: '文档审核工作台' }
   }
 ]
 
