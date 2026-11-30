@@ -79,11 +79,20 @@
             placeholder="写清楚审核规则：检查哪些项、什么条件判不通过、什么情况需要人工复核。"
           />
           <div class="dc-actions">
-            <el-button
-              size="small"
-              icon="el-icon-document-copy"
-              @click="useDefault"
-            >填入默认模板</el-button>
+            <el-dropdown
+              trigger="click"
+              @command="onTemplateCommand"
+            >
+              <el-button
+                size="small"
+                icon="el-icon-document-copy"
+              >默认模板<i class="el-icon-arrow-down el-icon--right" /></el-button>
+              <el-dropdown-menu slot="dropdown">
+                <el-dropdown-item command="fill">填入默认模板</el-dropdown-item>
+                <el-dropdown-item command="manage">编辑默认模板…</el-dropdown-item>
+                <el-dropdown-item command="save">把当前提示词存为默认模板</el-dropdown-item>
+              </el-dropdown-menu>
+            </el-dropdown>
             <div>
               <el-button
                 size="small"
@@ -280,6 +289,10 @@
       </div>
     </aside>
   </div>
+  <prompt-template-dialog
+    v-if="templateVisible"
+    :visible.sync="templateVisible"
+  />
 </div>
 </template>
 
@@ -287,6 +300,7 @@
 import VueOfficeDocx from '@vue-office/docx'
 import '@vue-office/docx/lib/index.css'
 import AuditProgress from './AuditProgress'
+import PromptTemplateDialog from './PromptTemplateDialog'
 import {
   downloadDocument,
   errorMessage,
@@ -295,6 +309,7 @@ import {
   getDocument,
   getDocumentText,
   previewUrl,
+  saveDefaultPrompt,
   saveDocumentPrompt,
   startAudit,
   streamUrl
@@ -322,11 +337,12 @@ const SEVERITY_TEXT = {
 
 export default {
   name: 'DocumentCenterWorkbench',
-  components: { VueOfficeDocx, AuditProgress },
+  components: { VueOfficeDocx, AuditProgress, PromptTemplateDialog },
   data() {
     return {
       previewLoading: true,
       savingPrompt: false,
+      templateVisible: false,
       starting: false,
       showProcess: false,
       showCalls: false,
@@ -388,7 +404,10 @@ export default {
       return succeeded.length ? succeeded[succeeded.length - 1].modelName : ''
     },
     switchCount() {
-      return this.calls.filter(call => call.status === 'failed' || call.status === 'skipped').length
+      return this.calls.filter((call, index) => {
+        const next = this.calls[index + 1]
+        return next && call.status !== 'succeeded' && next.modelConfigId !== call.modelConfigId
+      }).length
     },
     durationText() {
       if (!this.audit || !this.audit.startedAt || !this.audit.finishedAt) {
@@ -554,7 +573,8 @@ export default {
       try {
         const data = await getDefaultPrompt()
         if (!data.content) {
-          this.$modal.msgWarning('尚未配置默认提示词模板')
+          this.templateVisible = true
+          this.$modal.msgWarning('还没有默认模板，先在这里写一份')
           return
         }
         this.prompt = data.content
@@ -562,6 +582,32 @@ export default {
       } catch (error) {
         this.$modal.msgError(errorMessage(error))
       }
+    },
+    onTemplateCommand(command) {
+      if (command === 'fill') {
+        this.useDefault()
+      } else if (command === 'manage') {
+        this.templateVisible = true
+      } else if (command === 'save') {
+        this.saveAsTemplate()
+      }
+    },
+    saveAsTemplate() {
+      const content = this.prompt.trim()
+      if (!content) {
+        this.$modal.msgWarning('请先填写当前文档的审核提示词')
+        return
+      }
+      this.$modal.confirm('将当前提示词保存为全局默认模板？新上传的文档将使用这份模板。')
+        .then(async () => {
+          try {
+            await saveDefaultPrompt(content)
+            this.$modal.msgSuccess('已存为默认模板')
+          } catch (error) {
+            this.$modal.msgError(errorMessage(error))
+          }
+        })
+        .catch(() => {})
     },
     async start() {
       if (!this.prompt.trim()) {
