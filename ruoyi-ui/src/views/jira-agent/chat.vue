@@ -1,43 +1,45 @@
 <template>
   <div class="ja-page">
     <aside class="ja-sidebar">
-      <el-button
-        type="primary"
-        size="small"
-        icon="el-icon-plus"
-        class="ja-new-session"
-        @click="newSession"
-      >新建会话</el-button>
+      <div class="ja-brand">
+        <span class="ja-brand-mark" aria-hidden="true"><i class="el-icon-connection" /></span>
+        <span>Jira 助手</span>
+      </div>
+      <button type="button" class="ja-new-session" @click="newSession">
+        <i class="el-icon-plus" aria-hidden="true" /> 新建会话
+      </button>
+      <p class="ja-sidebar-label">会话记录</p>
       <ul v-loading="sessionsLoading" class="ja-session-list">
-        <li
-          v-for="item in sessions"
-          :key="item.id"
-          class="ja-session-item"
-          :class="{ 'is-active': item.id === sessionId }"
-          @click="switchSession(item.id)"
-        >
-          <span class="ja-session-title">{{ item.title || '新会话' }}</span>
-          <span class="ja-session-time">{{ item.updatedAt }}</span>
+        <li v-for="item in sessions" :key="item.id">
+          <button
+            type="button"
+            class="ja-session-item"
+            :class="{ 'is-active': item.id === sessionId }"
+            :aria-current="item.id === sessionId ? 'true' : null"
+            @click="switchSession(item.id)"
+          >
+            <i class="el-icon-chat-square" aria-hidden="true" />
+            <span class="ja-session-title">{{ item.title || '新会话' }}</span>
+          </button>
         </li>
       </ul>
       <p v-if="!sessionsLoading && !sessions.length" class="ja-empty-hint">还没有会话，点击上方新建</p>
     </aside>
 
-    <section class="ja-main">
+    <section
+      class="ja-main"
+      :class="{ 'ja-main--empty': !messages.length && !sending, 'ja-main--template': supportFormOpen }"
+    >
       <header class="ja-header">
-        <h2>JIRA Agent 助手</h2>
-        <span class="ja-subtitle">连接 Jira Server 8.13.4，可查询、创建、更新、评论、指派与流转任务</span>
+        <span>{{ activeSessionTitle }}</span>
+        <span class="ja-header-context">Jira 工作台</span>
       </header>
 
       <div ref="pane" class="ja-pane">
-        <div v-if="!messages.length" class="ja-welcome">
-          <p>可以这样问我：</p>
-          <ul>
-            <li>「列出 OPS 项目下未完成的任务」</li>
-            <li>「帮我创建一个任务：补齐监控面板」</li>
-            <li>「把 OPS-101 指派给李四」</li>
-            <li>「把 OPS-101 流转到完成」</li>
-          </ul>
+        <div v-if="!messages.length && !sending" class="ja-welcome">
+          <span class="ja-welcome-mark" aria-hidden="true"><i class="el-icon-connection" /></span>
+          <h1>今天要处理什么任务？</h1>
+          <p>查询 Jira 事项，或用自然语言整理一张运维工单。</p>
         </div>
 
         <div
@@ -46,7 +48,7 @@
           class="ja-message"
           :class="'ja-role-' + item.role"
         >
-          <div class="ja-bubble">
+          <div class="ja-bubble" :class="{ 'ja-bubble--wide': item.operation || (item.issues && item.issues.length) }">
             <p v-if="item.content" class="ja-text">{{ item.content }}</p>
 
             <el-table
@@ -77,6 +79,7 @@
               <div class="ja-confirm-head">
                 <i class="el-icon-warning-outline" />
                 <span>{{ item.operation.title || '待确认操作' }}</span>
+                <small v-if="item.operation.status === 'pending'">待确认</small>
               </div>
               <ul class="ja-confirm-rows">
                 <li v-for="(row, index) in item.operation.fields" :key="index">
@@ -103,9 +106,9 @@
         </div>
 
         <div v-if="sending" class="ja-message ja-role-assistant">
-          <div class="ja-bubble">
-            <p class="ja-text">
-              {{ partial }}<span v-if="streamingIssues.length" class="ja-hint">（正在整理任务列表…）</span><span class="ja-caret" />
+          <div class="ja-bubble" :class="{ 'ja-bubble--wide': streamingIssues.length }">
+            <p class="ja-text" role="status">
+              {{ partial || '正在处理…' }}<span v-if="streamingIssues.length" class="ja-hint">（正在整理任务列表…）</span><span class="ja-caret" />
             </p>
             <el-table
               v-if="streamingIssues.length"
@@ -131,29 +134,65 @@
         <el-alert v-if="error" :title="error" type="error" show-icon :closable="false" class="ja-error">
           <el-button type="text" @click="retry">重试</el-button>
         </el-alert>
-        <div class="ja-composer-row">
+        <div class="ja-composer-box">
           <el-input
+            ref="composerInput"
             v-model="draft"
             type="textarea"
-            :rows="3"
+            :autosize="{ minRows: 2, maxRows: 7 }"
             resize="none"
-            placeholder="描述你的需求，例如：把 OPS-101 指派给李四"
+            aria-label="输入 Jira 需求"
+            placeholder="描述你的 Jira 需求…"
             :disabled="sending"
-            @keydown.enter.native.exact.prevent="send"
+            @keydown.enter.native.exact="handleComposerEnter"
           />
           <div class="ja-composer-actions">
-            <el-button v-if="sending" size="small" icon="el-icon-switch-button" @click="stop">停止生成</el-button>
-            <el-button
-              v-else
-              type="primary"
-              size="small"
-              icon="el-icon-position"
-              :disabled="!draft.trim()"
-              @click="send"
-            >发送</el-button>
+            <button
+              type="button"
+              class="ja-template-button"
+              :disabled="sending"
+              :aria-expanded="supportFormOpen ? 'true' : 'false'"
+              @click="supportFormOpen ? closeSupportForm() : openSupportForm()"
+            ><i class="el-icon-document-add" aria-hidden="true" /> 运维支持模板</button>
+            <button v-if="sending" type="button" class="ja-send" @click="stop">
+              <i class="el-icon-video-pause" aria-hidden="true" /> 停止
+            </button>
+            <button v-else type="button" class="ja-send" :disabled="!draft.trim()" @click="send">
+              发送 <i class="el-icon-top" aria-hidden="true" />
+            </button>
           </div>
+          <support-request-form
+            v-show="supportFormOpen"
+            ref="supportForm"
+            @apply="applySupportDraft"
+            @close="closeSupportForm"
+          />
         </div>
-        <p class="ja-hint-line">Enter 发送，Shift + Enter 换行。写操作会先展示内容，确认后才会真正提交 Jira。</p>
+        <p class="ja-hint-line">
+          <span><i class="el-icon-lock" aria-hidden="true" /> 写操作会在确认后提交 Jira</span>
+          <span>Enter 发送 · Shift + Enter 换行</span>
+        </p>
+      </div>
+
+      <div v-if="!messages.length && !sending && !supportFormOpen" class="ja-shortcuts">
+        <h2>常用操作</h2>
+        <div class="ja-shortcut-grid">
+          <button type="button" class="ja-shortcut" @click="openSupportForm">
+            <span class="ja-shortcut-icon ja-shortcut-icon--teal"><i class="el-icon-document-add" aria-hidden="true" /></span>
+            <span><strong>创建运维支持</strong><small>填写分类、工时和起止日期</small></span>
+            <i class="el-icon-arrow-right ja-shortcut-arrow" aria-hidden="true" />
+          </button>
+          <button type="button" class="ja-shortcut" @click="fillDraft('列出 DSI 项目下未完成的任务')">
+            <span class="ja-shortcut-icon ja-shortcut-icon--blue"><i class="el-icon-search" aria-hidden="true" /></span>
+            <span><strong>查询任务</strong><small>按项目和状态查找事项</small></span>
+            <i class="el-icon-arrow-right ja-shortcut-arrow" aria-hidden="true" />
+          </button>
+          <button type="button" class="ja-shortcut" @click="fillDraft('查看任务【填写任务编号】的详情')">
+            <span class="ja-shortcut-icon ja-shortcut-icon--sand"><i class="el-icon-tickets" aria-hidden="true" /></span>
+            <span><strong>查看任务详情</strong><small>按任务编号查看进度</small></span>
+            <i class="el-icon-arrow-right ja-shortcut-arrow" aria-hidden="true" />
+          </button>
+        </div>
       </div>
     </section>
   </div>
@@ -169,11 +208,13 @@ import {
   listSessions,
   openSessionEvents
 } from '@/api/jiraAgent'
+import SupportRequestForm from './SupportRequestForm.vue'
 
 let messageSeq = 0
 
 export default {
   name: 'JiraAgentChat',
+  components: { SupportRequestForm },
   data() {
     return {
       sessions: [],
@@ -181,6 +222,7 @@ export default {
       sessionId: '',
       messages: [],
       draft: '',
+      supportFormOpen: false,
       sending: false,
       partial: '',
       streamingIssues: [],
@@ -189,6 +231,12 @@ export default {
       controller: null,
       eventSource: null,
       busyOperation: ''
+    }
+  },
+  computed: {
+    activeSessionTitle() {
+      const session = this.sessions.find(item => item.id === this.sessionId)
+      return (session && session.title) || '新会话'
     }
   },
   async mounted() {
@@ -206,6 +254,27 @@ export default {
     this.closeEventChannel()
   },
   methods: {
+    handleComposerEnter(event) {
+      if (event.isComposing || event.keyCode === 229) return
+      event.preventDefault()
+      this.send()
+    },
+    openSupportForm() {
+      this.supportFormOpen = true
+      this.$nextTick(() => this.$refs.supportForm.focusProject())
+    },
+    closeSupportForm() {
+      this.supportFormOpen = false
+      this.$nextTick(() => this.$refs.composerInput.focus())
+    },
+    applySupportDraft(text) {
+      this.supportFormOpen = false
+      this.fillDraft(text)
+    },
+    fillDraft(text) {
+      this.draft = [this.draft.trimEnd(), text].filter(Boolean).join('\n\n')
+      this.$nextTick(() => this.$refs.composerInput.focus())
+    },
     async loadSessions() {
       this.sessionsLoading = true
       try {
@@ -267,6 +336,7 @@ export default {
       if (!text || this.sending) return
 
       this.draft = ''
+      this.supportFormOpen = false
       this.error = ''
       this.lastUserMessage = text
       this.messages.push({ id: `local-${++messageSeq}`, role: 'user', content: text, issues: [], operation: null })
@@ -501,259 +571,4 @@ export default {
 }
 </script>
 
-<style lang="scss" scoped>
-.ja-page {
-  display: flex;
-  height: calc(100vh - 84px);
-  min-height: 560px;
-  background: #f5f7fa;
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.ja-sidebar {
-  width: 220px;
-  flex: 0 0 220px;
-  background: #fff;
-  border-right: 1px solid #e4e7ed;
-  display: flex;
-  flex-direction: column;
-  padding: 12px;
-  overflow: hidden;
-}
-
-.ja-new-session {
-  width: 100%;
-  margin-bottom: 12px;
-}
-
-.ja-session-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  flex: 1;
-}
-
-.ja-session-item {
-  padding: 8px 10px;
-  border-radius: 4px;
-  cursor: pointer;
-  margin-bottom: 4px;
-  border: 1px solid transparent;
-
-  &:hover {
-    background: #f2f6fc;
-  }
-
-  &.is-active {
-    background: #ecf5ff;
-    border-color: #d9ecff;
-  }
-}
-
-.ja-session-title {
-  display: block;
-  font-size: 13px;
-  color: #303133;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ja-session-time {
-  display: block;
-  font-size: 11px;
-  color: #909399;
-  margin-top: 2px;
-}
-
-.ja-empty-hint {
-  font-size: 12px;
-  color: #909399;
-  text-align: center;
-  margin-top: 24px;
-}
-
-.ja-main {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.ja-header {
-  padding: 12px 20px;
-  background: #fff;
-  border-bottom: 1px solid #e4e7ed;
-
-  h2 {
-    margin: 0;
-    font-size: 16px;
-    color: #303133;
-  }
-}
-
-.ja-subtitle {
-  font-size: 12px;
-  color: #909399;
-}
-
-.ja-pane {
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px 20px;
-}
-
-.ja-welcome {
-  color: #909399;
-  font-size: 13px;
-
-  ul {
-    padding-left: 18px;
-  }
-}
-
-.ja-message {
-  margin-bottom: 14px;
-  display: flex;
-}
-
-.ja-role-user {
-  justify-content: flex-end;
-}
-
-.ja-role-system {
-  justify-content: center;
-}
-
-.ja-bubble {
-  max-width: 78%;
-  padding: 10px 14px;
-  border-radius: 8px;
-  background: #fff;
-  border: 1px solid #e4e7ed;
-  font-size: 13px;
-  line-height: 1.7;
-  color: #303133;
-  word-break: break-word;
-}
-
-.ja-role-user .ja-bubble {
-  background: #409eff;
-  border-color: #409eff;
-  color: #fff;
-}
-
-.ja-role-system .ja-bubble {
-  background: #fdf6ec;
-  border-color: #f5dab1;
-  color: #b88230;
-  font-size: 12px;
-}
-
-.ja-text {
-  margin: 0;
-  white-space: pre-wrap;
-}
-
-.ja-hint {
-  color: #909399;
-  font-size: 12px;
-}
-
-.ja-caret {
-  display: inline-block;
-  width: 7px;
-  height: 14px;
-  margin-left: 2px;
-  vertical-align: -2px;
-  background: #409eff;
-  animation: ja-blink 1s steps(2, start) infinite;
-}
-
-@keyframes ja-blink {
-  to { visibility: hidden; }
-}
-
-.ja-issue-table {
-  margin-top: 10px;
-}
-
-.ja-confirm {
-  margin-top: 10px;
-  border: 1px solid #f5dab1;
-  background: #fdf6ec;
-  border-radius: 6px;
-  padding: 10px 12px;
-}
-
-.ja-confirm-head {
-  font-weight: 600;
-  color: #b88230;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.ja-confirm-rows {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-
-  li {
-    display: flex;
-    gap: 10px;
-    padding: 3px 0;
-    border-bottom: 1px dashed #f0e0c8;
-  }
-}
-
-.ja-confirm-label {
-  flex: 0 0 92px;
-  color: #909399;
-}
-
-.ja-confirm-value {
-  flex: 1;
-  color: #303133;
-  word-break: break-all;
-}
-
-.ja-confirm-actions {
-  margin-top: 10px;
-}
-
-.ja-confirm-state {
-  margin: 8px 0 0;
-  font-size: 12px;
-  color: #909399;
-}
-
-.ja-composer {
-  border-top: 1px solid #e4e7ed;
-  background: #fff;
-  padding: 10px 20px 12px;
-}
-
-.ja-composer-row {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-}
-
-.ja-composer-actions {
-  flex: 0 0 auto;
-  padding-top: 4px;
-}
-
-.ja-error {
-  margin-bottom: 10px;
-}
-
-.ja-hint-line {
-  margin: 6px 0 0;
-  font-size: 12px;
-  color: #909399;
-}
-</style>
+<style lang="scss" scoped src="./chat.scss"></style>
