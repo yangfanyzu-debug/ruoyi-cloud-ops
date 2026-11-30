@@ -42,6 +42,13 @@ module.exports = {
         changeOrigin: true,
         pathRewrite: { ['^' + process.env.VUE_APP_BASE_API + '/document-center-api']: '/api/document-center' }
       },
+      [process.env.VUE_APP_BASE_API + '/jira-agent-api']: {
+        target: 'http://127.0.0.1:9325',
+        changeOrigin: true,
+        pathRewrite: { ['^' + process.env.VUE_APP_BASE_API]: '' },
+        proxyTimeout: 300000,
+        timeout: 300000
+      },
       '/alert_statistics-api': {
         target: 'http://127.0.0.1:8410',
         changeOrigin: true,
