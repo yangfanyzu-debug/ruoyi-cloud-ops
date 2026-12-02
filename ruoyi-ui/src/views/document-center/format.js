@@ -30,3 +30,16 @@ export function formatClock(value) {
   }
   return pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds())
 }
+
+export function formatPageRanges(pages) {
+  const ranges = []
+  for (const page of pages) {
+    const last = ranges[ranges.length - 1]
+    if (last && page === last[1] + 1) {
+      last[1] = page
+    } else {
+      ranges.push([page, page])
+    }
+  }
+  return ranges.map(([start, end]) => start === end ? String(start) : `${start}–${end}`).join('、') || '无'
+}

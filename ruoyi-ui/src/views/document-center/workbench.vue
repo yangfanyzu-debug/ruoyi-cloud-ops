@@ -171,6 +171,12 @@
                   <dd>{{ formatTime(audit.finishedAt) }}</dd>
                 </div>
               </dl>
+              <dl v-if="pdfCoverage.length" class="dc-pdf-coverage">
+                <div v-for="item in pdfCoverage" :key="item.label">
+                  <dt>{{ item.label }}</dt>
+                  <dd>{{ item.pages }}</dd>
+                </div>
+              </dl>
               <el-alert
                 v-if="result.warnings && result.warnings.length"
                 :title="result.warnings.join('；')"
@@ -314,7 +320,7 @@ import {
   startAudit,
   streamUrl
 } from '@/api/document-center'
-import { formatDateTime } from './format'
+import { formatDateTime, formatPageRanges } from './format'
 
 const STATUS_TEXT = {
   uploaded: '待审核',
@@ -392,6 +398,17 @@ export default {
     },
     result() {
       return this.audit && this.audit.status === 'completed' ? this.audit.result : null
+    },
+    pdfCoverage() {
+      const coverage = this.result && this.result.pdfCoverage
+      if (!coverage) {
+        return []
+      }
+      return [
+        { label: '文字层送审页', pages: formatPageRanges(coverage.textLayerPages) },
+        { label: '图片识别送审页', pages: formatPageRanges(coverage.imagePages) },
+        { label: '需人工复核页', pages: formatPageRanges(coverage.unreviewedPages) }
+      ]
     },
     running() {
       return !!this.audit && (this.audit.status === 'pending' || this.audit.status === 'running')
@@ -868,6 +885,27 @@ export default {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+}
+
+.dc-pdf-coverage {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--dc-line-soft);
+  border-radius: 6px;
+  font-size: 12px;
+
+  > div {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
   }
 }
 
