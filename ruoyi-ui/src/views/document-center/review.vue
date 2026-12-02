@@ -138,7 +138,7 @@
         </el-table-column>
         <el-table-column
           label="操作"
-          width="190"
+          width="210"
           align="center"
         >
           <template slot-scope="{row}">
@@ -150,8 +150,9 @@
             <el-button
               type="text"
               size="mini"
-              @click="download(row)"
-            >下载</el-button>
+              :disabled="!row.latestAudit || row.latestAudit.status !== 'completed' || !row.latestAudit.result"
+              @click="downloadReport(row)"
+            >下载审核报告</el-button>
             <el-button
               type="text"
               size="mini"
@@ -210,26 +211,21 @@
 </template>
 
 <script>
+import { saveAs } from 'file-saver'
 import {
   deleteDocument,
-  downloadDocument,
   errorMessage,
   listDocuments,
   uploadDocument
 } from '@/api/document-center'
-import { formatDateTime } from './format'
+import { formatConclusion, formatDateTime } from './format'
+import { createAuditReport } from './htmlReport'
 
 const STATUS_TEXT = {
   uploaded: '待审核',
   reviewing: '审核中',
   completed: '已完成',
   failed: '审核失败'
-}
-
-const CONCLUSION_TEXT = {
-  pass: '通过',
-  fail: '不通过',
-  review: '需复核'
 }
 
 export default {
@@ -271,9 +267,7 @@ export default {
     statusClass(status) {
       return 'is-' + status
     },
-    conclusionText(conclusion) {
-      return CONCLUSION_TEXT[conclusion] || conclusion
-    },
+    conclusionText: formatConclusion,
     formatSize(size) {
       if (!size && size !== 0) {
         return '-'
@@ -358,9 +352,10 @@ export default {
         this.uploading = false
       }
     },
-    async download(row) {
+    downloadReport(row) {
       try {
-        await downloadDocument(row)
+        const { html, filename } = createAuditReport(row)
+        saveAs(new Blob([html], { type: 'text/html;charset=utf-8' }), filename)
       } catch (error) {
         this.$modal.msgError(errorMessage(error))
       }

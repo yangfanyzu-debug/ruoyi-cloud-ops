@@ -320,25 +320,13 @@ import {
   startAudit,
   streamUrl
 } from '@/api/document-center'
-import { formatDateTime, formatPageRanges } from './format'
+import { formatConclusion, formatDateTime, formatPdfCoverage, formatSeverity } from './format'
 
 const STATUS_TEXT = {
   uploaded: '待审核',
   reviewing: '审核中',
   completed: '已完成',
   failed: '审核失败'
-}
-
-const CONCLUSION_TEXT = {
-  pass: '通过',
-  fail: '不通过',
-  review: '需复核'
-}
-
-const SEVERITY_TEXT = {
-  high: '高',
-  medium: '中',
-  low: '低'
 }
 
 export default {
@@ -399,15 +387,7 @@ export default {
       return this.audit && this.audit.status === 'completed' ? this.audit.result : null
     },
     pdfCoverage() {
-      const coverage = this.result && this.result.pdfCoverage
-      if (!coverage) {
-        return []
-      }
-      return [
-        { label: '文字层送审页', pages: formatPageRanges(coverage.textLayerPages) },
-        { label: '图片识别送审页', pages: formatPageRanges(coverage.imagePages) },
-        { label: '需人工复核页', pages: formatPageRanges(coverage.unreviewedPages) }
-      ]
+      return formatPdfCoverage(this.result && this.result.pdfCoverage)
     },
     running() {
       return !!this.audit && (this.audit.status === 'pending' || this.audit.status === 'running')
@@ -453,12 +433,8 @@ export default {
     statusClass(status) {
       return 'is-' + status
     },
-    conclusionText(conclusion) {
-      return CONCLUSION_TEXT[conclusion] || conclusion
-    },
-    severityText(severity) {
-      return SEVERITY_TEXT[severity] || severity
-    },
+    conclusionText: formatConclusion,
+    severityText: formatSeverity,
     formatSize(size) {
       if (!size && size !== 0) {
         return '-'

@@ -43,3 +43,25 @@ export function formatPageRanges(pages) {
   }
   return ranges.map(([start, end]) => start === end ? String(start) : `${start}–${end}`).join('、') || '无'
 }
+
+const CONCLUSIONS = { pass: '通过', fail: '不通过', review: '需复核' }
+const SEVERITIES = { high: '高', medium: '中', low: '低' }
+
+export function formatConclusion(value) {
+  return CONCLUSIONS[value] || value
+}
+
+export function formatSeverity(value) {
+  return SEVERITIES[value] || value
+}
+
+export function formatPdfCoverage(coverage) {
+  if (!coverage) {
+    return []
+  }
+  return [
+    { label: '文字层送审页', pages: formatPageRanges(coverage.textLayerPages) },
+    { label: '图片识别送审页', pages: formatPageRanges(coverage.imagePages) },
+    { label: '需人工复核页', pages: formatPageRanges(coverage.unreviewedPages) }
+  ]
+}
