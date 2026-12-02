@@ -58,8 +58,10 @@ export default {
     }
   },
   data() {
+    const now = Date.now()
     return {
-      tick: 0
+      now,
+      fallbackStartedAt: now
     }
   },
   computed: {
@@ -81,8 +83,9 @@ export default {
       return parsed && parsed.payload ? parsed.payload.chunks || 0 : 0
     },
     elapsed() {
-      const start = this.startedAt ? new Date(this.startedAt).getTime() : Date.now()
-      const seconds = Math.max(0, Math.round((Date.now() - start) / 1000))
+      const timestamp = Date.parse(this.startedAt)
+      const start = Number.isFinite(timestamp) ? timestamp : this.fallbackStartedAt
+      const seconds = Math.max(0, Math.floor((this.now - start) / 1000))
       return seconds < 60 ? seconds + ' 秒' : Math.floor(seconds / 60) + ' 分 ' + (seconds % 60) + ' 秒'
     }
   },
@@ -91,8 +94,10 @@ export default {
       immediate: true,
       handler(value) {
         if (value) {
+          this.now = Date.now()
+          this.fallbackStartedAt = this.now
           this.timer = setInterval(() => {
-            this.tick += 1
+            this.now = Date.now()
           }, 1000)
         } else if (this.timer) {
           clearInterval(this.timer)

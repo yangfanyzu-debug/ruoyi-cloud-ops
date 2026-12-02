@@ -135,7 +135,7 @@
           <audit-progress
             v-if="running"
             :events="events"
-            :started-at="(audit && audit.startedAt) || startedAtLocal"
+            :started-at="audit.startedAt || audit.createdAt || ''"
             live
           />
 
@@ -362,7 +362,6 @@ export default {
       calls: [],
       events: [],
       eventSeq: 0,
-      startedAtLocal: '',
       stream: null,
       streamErrors: 0,
       timer: null
@@ -635,8 +634,6 @@ export default {
       this.calls = []
       this.events = []
       this.showProcess = false
-      // worker 接手之前后端还没写 startedAt，先用本地时间起算，计时器才不会一直显示 0 秒。
-      this.startedAtLocal = new Date().toISOString()
       try {
         await saveDocumentPrompt(this.documentId, this.prompt)
         this.savedPrompt = this.prompt
