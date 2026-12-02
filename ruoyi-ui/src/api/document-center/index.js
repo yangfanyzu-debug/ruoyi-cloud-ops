@@ -38,6 +38,8 @@ export const testModelConfig = id => call(`/model-configs/${id}/test`, 'post')
 
 export const getDefaultPrompt = () => call('/settings/default-prompt')
 export const saveDefaultPrompt = content => call('/settings/default-prompt', 'put', { content })
+export const getPdfVisionModel = () => call('/settings/pdf-vision-model')
+export const savePdfVisionModel = modelConfigId => call('/settings/pdf-vision-model', 'put', { modelConfigId })
 
 export function uploadDocument(file, uploader) {
   const formData = new FormData()

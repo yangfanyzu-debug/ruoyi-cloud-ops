@@ -47,7 +47,40 @@
       <p
         v-else
         class="dc-hint"
-      >没有启用任何模型，审核会直接失败。先在下面新增并启用一条配置。</p>
+      >没有启用用于正文审核的模型。请新增并启用一条配置。</p>
+
+      <section class="dc-pdf-vision">
+        <h3><label for="pdf-vision-model">PDF 图片识别</label></h3>
+        <p class="dc-hint">仅将缺少可用文字的页面发送到所选内网模型。此处的选择独立于常规审核模型的启用状态。</p>
+        <el-alert v-if="pdfVisionError" :title="pdfVisionError" type="error" :closable="false" />
+        <div class="dc-pdf-vision-actions">
+          <el-select
+            id="pdf-vision-model"
+            v-model="pdfVisionModelId"
+            clearable
+            filterable
+            size="small"
+            placeholder="未配置图片识别模型"
+            :loading="loading || pdfVisionLoading"
+            :disabled="!pdfVisionLoaded || pdfVisionSaving"
+          >
+            <el-option
+              v-for="item in items"
+              :key="item.id"
+              :label="item.name + ' · ' + item.modelName"
+              :value="item.id"
+              :disabled="!item.apiKeyConfigured"
+            />
+          </el-select>
+          <el-button
+            type="primary"
+            size="small"
+            :loading="pdfVisionSaving"
+            :disabled="!pdfVisionLoaded || (pdfVisionModelId || null) === savedPdfVisionModelId"
+            @click="savePdfVision"
+          >保存图片识别模型</el-button>
+        </div>
+      </section>
 
       <div
         v-loading="loading"
@@ -207,7 +240,9 @@ import {
   createModelConfig,
   deleteModelConfig,
   errorMessage,
+  getPdfVisionModel,
   listModelConfigs,
+  savePdfVisionModel,
   testModelConfig,
   updateModelConfig
 } from '@/api/document-center'
@@ -234,6 +269,12 @@ export default {
       saving: false,
       testingId: null,
       error: '',
+      pdfVisionError: '',
+      pdfVisionLoaded: false,
+      pdfVisionLoading: false,
+      pdfVisionSaving: false,
+      pdfVisionModelId: null,
+      savedPdfVisionModelId: null,
       items: [],
       dialogVisible: false,
       form: emptyForm(),
@@ -253,6 +294,7 @@ export default {
   },
   created() {
     this.load()
+    this.loadPdfVision()
   },
   methods: {
     async load() {
@@ -264,6 +306,35 @@ export default {
         this.error = errorMessage(error)
       } finally {
         this.loading = false
+      }
+    },
+    async loadPdfVision() {
+      this.pdfVisionLoading = true
+      this.pdfVisionError = ''
+      try {
+        const data = await getPdfVisionModel()
+        this.savedPdfVisionModelId = data.modelConfigId
+        this.pdfVisionModelId = data.modelConfigId
+        this.pdfVisionLoaded = true
+      } catch (error) {
+        this.pdfVisionLoaded = false
+        this.pdfVisionError = errorMessage(error)
+      } finally {
+        this.pdfVisionLoading = false
+      }
+    },
+    async savePdfVision() {
+      this.pdfVisionSaving = true
+      this.pdfVisionError = ''
+      try {
+        const data = await savePdfVisionModel(this.pdfVisionModelId || null)
+        this.savedPdfVisionModelId = data.modelConfigId
+        this.pdfVisionModelId = data.modelConfigId
+        this.$modal.msgSuccess('PDF 图片识别模型已保存')
+      } catch (error) {
+        this.pdfVisionError = errorMessage(error)
+      } finally {
+        this.pdfVisionSaving = false
       }
     },
     openCreate() {
@@ -333,6 +404,9 @@ export default {
           try {
             await deleteModelConfig(row.id)
             this.$modal.msgSuccess('删除成功')
+            if (row.id === this.savedPdfVisionModelId || row.id === this.pdfVisionModelId) {
+              this.loadPdfVision()
+            }
             this.load()
           } catch (error) {
             this.$modal.msgError(errorMessage(error))
@@ -359,6 +433,31 @@ export default {
 
 .dc-intro {
   margin: 0 0 16px;
+}
+
+.dc-pdf-vision {
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  border: 1px solid var(--dc-line-soft);
+  border-radius: 6px;
+
+  h3 {
+    margin: 0;
+    font-size: 14px;
+  }
+}
+
+.dc-pdf-vision-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+
+  .el-select {
+    width: 320px;
+    max-width: 100%;
+  }
 }
 
 .dc-rail {

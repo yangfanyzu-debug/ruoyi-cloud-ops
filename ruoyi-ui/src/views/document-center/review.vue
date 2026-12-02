@@ -195,7 +195,7 @@
     >
       <i class="el-icon-upload" />
       <div class="el-upload__text">把文件拖到这里，或点击选择</div>
-      <div slot="tip" class="el-upload__tip">支持 DOCX、PDF、TXT、MD，单个文件不超过 20MB。PDF 需为文字版（扫描件请先转成 DOCX）。上传后会自动记录当前登录用户为上传人。</div>
+      <div slot="tip" class="el-upload__tip">支持 DOCX、PDF、TXT、MD，单个文件不超过 20MB。扫描页在审核时尝试图片识别，无法识别的页需人工复核。</div>
     </el-upload>
     <div slot="footer" class="dialog-footer">
       <el-button @click="uploadVisible = false">取消</el-button>

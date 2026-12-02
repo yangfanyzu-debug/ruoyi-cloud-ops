@@ -112,7 +112,7 @@ export default {
       if (kind === 'model_failed' || kind === 'failed') {
         return 'is-error'
       }
-      if (kind === 'retrying') {
+      if (kind === 'retrying' || kind === 'pdf_page_failed') {
         return 'is-warn'
       }
       if (kind === 'model_ok' || kind === 'parsed' || kind === 'chunk_done' || kind === 'finished') {
