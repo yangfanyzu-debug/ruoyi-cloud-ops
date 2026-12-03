@@ -30,6 +30,20 @@
           <div v-if="inspectionCreate && field.type === 'radio'" class="inspection-result-hint">未选择时保存为待检查</div>
         </el-form-item>
       </template>
+      <el-form-item v-if="inspectionCreate" class="full-width">
+        <template slot="label">检查凭证 <span class="inspection-optional">选填</span></template>
+        <div class="inspection-evidence">
+          <input ref="attachmentInput" type="file" :accept="attachmentTypes" multiple hidden @change="addAttachments">
+          <el-button size="small" icon="el-icon-paperclip" @click="$refs.attachmentInput.click()">选择文档和截图</el-button>
+          <p class="inspection-result-hint">可选多个文件，保存时一起上传</p>
+          <ul v-if="attachments.length" class="inspection-evidence-list">
+            <li v-for="(file, index) in attachments" :key="index">
+              <span :title="file.name">{{ file.name }}</span>
+              <el-button type="text" size="mini" :aria-label="'移除 ' + file.name" @click="attachments.splice(index, 1)">移除</el-button>
+            </li>
+          </ul>
+        </div>
+      </el-form-item>
     </el-form>
     <el-alert v-if="saveError" :title="saveError" type="error" :closable="false" show-icon />
     <div slot="footer">
@@ -47,20 +61,25 @@ export default {
     initial: { type: Object, required: true },
     busy: Boolean,
     inspectionCreate: Boolean,
+    attachmentTypes: { type: String, default: '' },
     saveError: { type: String, default: '' }
   },
   data() {
     const draft = {}
     this.fields.forEach(({ key }) => { draft[key] = this.initial[key] == null ? '' : this.initial[key] })
-    return { draft }
+    return { draft, attachments: [] }
   },
   mounted() {
     if (this.inspectionCreate) this.$nextTick(() => this.$refs.name[0].focus())
   },
   methods: {
+    addAttachments(event) {
+      this.attachments.push(...event.target.files)
+      event.target.value = ''
+    },
     submit() {
       if (!this.busy) this.$refs.form.validate(valid => {
-        if (valid) this.$emit('save', this.draft)
+        if (valid) this.$emit('save', this.draft, this.attachments)
       })
     }
   }
@@ -177,6 +196,30 @@ export default {
     .el-radio__label i { font-size: 16px; color: var(--radio-ink); }
   }
 
-  .inspection-result-hint { color: #627388; font-size: 12px; line-height: 17px; margin-top: 5px; }
+  .inspection-result-hint { color: #627388; font-size: 12px; line-height: 17px; margin: 5px 0 0; }
+
+  .inspection-evidence {
+    padding: 10px 12px;
+    border: 1px dashed #bccde0;
+    border-radius: 8px;
+    background: #f7f9fc;
+  }
+
+  .inspection-evidence-list {
+    list-style: none;
+    padding: 0;
+    margin: 8px 0 0;
+
+    li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-top: 1px solid #e4eaf2;
+      line-height: 1.4;
+    }
+
+    span { min-width: 0; overflow-wrap: anywhere; }
+  }
 }
 </style>

@@ -56,7 +56,7 @@
     <field-dialog v-if="editingRecord" title="编辑维保记录" :fields="recordFields" :initial="record"
       :busy="saving" @close="editingRecord = false" @save="saveRecord" />
     <field-dialog v-if="draft" :title="draft.id ? '编辑巡检项' : '新增巡检项'" :fields="itemFields" :initial="draft"
-      :busy="saving" :inspection-create="!draft.id" :save-error="itemSaveError" @close="draft = null" @save="save" />
+      :busy="saving" :inspection-create="!draft.id" :attachment-types="attachmentTypes" :save-error="itemSaveError" @close="draft = null" @save="save" />
   </div>
 </template>
 
@@ -110,13 +110,14 @@ export default {
       this.itemSaveError = ''
       this.draft = item
     },
-    async save(data) {
+    async save(data, attachments) {
+      if (this.saving) return
       this.itemSaveError = ''
       this.saving = true
       try {
-        const item = await saveInspectionItem(this.recordId, this.draft.id, data)
+        const item = await saveInspectionItem(this.recordId, this.draft.id, data, attachments)
         const index = this.record.items.findIndex(row => row.id === item.id)
-        if (index === -1) this.record.items.push({ ...item, attachments: [] })
+        if (index === -1) this.record.items.push({ ...item, attachments: item.attachments || [] })
         else this.record.items.splice(index, 1, { ...item, attachments: this.record.items[index].attachments })
         this.draft = null
         this.$modal.msgSuccess('巡检项已保存')

@@ -56,10 +56,14 @@ export const updateMaintenanceRecord = (projectId, id, data) => call(
   `/maintenance-projects/${projectId}/records/${id}`, 'put', data
 )
 export const getMaintenanceRecord = id => call(`/maintenance-records/${id}`)
-export const saveInspectionItem = (recordId, itemId, data) => {
+export const saveInspectionItem = (recordId, itemId, data, files = []) => {
   const path = `/maintenance-records/${recordId}/items`
-  return itemId ? call(`${path}/${itemId}`, 'put', data)
-    : call(path, 'post', data, false)
+  if (itemId) return call(`${path}/${itemId}`, 'put', data)
+  if (!files.length) return call(path, 'post', data, false)
+  const formData = new FormData()
+  Object.entries(data).forEach(([key, value]) => formData.append(key, value))
+  files.forEach(file => formData.append('files', file))
+  return uploadForm(path, formData, 60000)
 }
 export const uploadInspectionAttachment = (itemId, file) => uploadFile(`/inspection-items/${itemId}/attachments`, file)
 
@@ -73,10 +77,15 @@ function uploadFile(path, file, fields = {}) {
   Object.keys(fields).forEach(key => {
     if (fields[key] != null && fields[key] !== '') formData.append(key, fields[key])
   })
+  return uploadForm(path, formData)
+}
+
+function uploadForm(path, formData, timeout) {
   return request({
     url: prefix + path,
     method: 'post',
     data: formData,
+    ...(timeout ? { timeout } : {}),
     headers: {
       'Content-Type': 'multipart/form-data',
       repeatSubmit: false,
