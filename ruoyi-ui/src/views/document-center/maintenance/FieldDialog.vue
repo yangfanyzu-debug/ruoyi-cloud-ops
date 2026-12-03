@@ -8,11 +8,15 @@
         <h3 v-if="field.section" :key="field.key + '-section'" class="maintenance-form-section full-width">{{ field.section }}</h3>
         <el-form-item :key="field.key" :label="field.label" :prop="field.key"
           :class="{ 'full-width': field.wide || field.type === 'textarea' }"
-          :rules="field.required ? [{ required: true, message: '请填写' + field.label }] : []">
+          :rules="rulesFor(field)">
           <template v-if="inspectionCreate && field.type === 'textarea'" slot="label">
             {{ field.label }} <span class="inspection-optional">选填</span>
           </template>
-          <el-radio-group v-if="field.type === 'radio'" v-model="draft[field.key]" :aria-label="field.label" class="inspection-radio">
+          <div v-if="field.type === 'fixed'" class="maintenance-fixed-field">
+            <i class="el-icon-date" aria-hidden="true" />{{ field.options[draft[field.key]] }}
+          </div>
+          <el-radio-group v-else-if="field.type === 'radio'" v-model="draft[field.key]" :aria-label="field.label"
+            :class="field.key === 'status' ? 'project-status-radio' : 'inspection-radio'">
             <el-radio v-for="(label, value) in field.options" :key="value" :label="value" :class="'is-' + value" border>
               <i v-if="inspectionCreate" :class="value === 'normal' ? 'el-icon-circle-check' : 'el-icon-warning-outline'" aria-hidden="true" />
               {{ label }}
@@ -23,9 +27,9 @@
             <el-option v-for="(label, value) in field.options" :key="value" :label="label" :value="value" />
           </el-select>
           <el-date-picker v-else-if="field.type === 'date'" v-model="draft[field.key]" value-format="yyyy-MM-dd"
-            type="date" :placeholder="'请选择' + field.label" />
+            type="date" :placeholder="field.placeholder || '请选择' + field.label" />
           <el-input v-else :ref="field.key" v-model.trim="draft[field.key]" :type="field.type || 'text'" :rows="2"
-            :placeholder="inspectionCreate ? field.placeholder : undefined"
+            :placeholder="field.placeholder"
             :maxlength="field.type === 'textarea' ? 4000 : 128" />
           <div v-if="inspectionCreate && field.type === 'radio'" class="inspection-result-hint">未选择时保存为待检查</div>
         </el-form-item>
@@ -83,6 +87,21 @@ export default {
     })
   },
   methods: {
+    rulesFor(field) {
+      const rules = []
+      if (field.required) rules.push({ required: true, message: '请填写' + field.label })
+      if (field.after) {
+        rules.push({
+          validator: (rule, value, done) => {
+            const start = this.draft[field.after]
+            if (value && start && value < start) return done(new Error(field.afterMessage))
+            done()
+          },
+          trigger: 'change'
+        })
+      }
+      return rules
+    },
     addAttachments(event) {
       for (const file of event.target.files) {
         const type = screenshotType(file.name)
@@ -157,6 +176,38 @@ export default {
     border-left: 3px solid #86b7ea;
     border-radius: 4px;
     background: #f1f6fc;
+  }
+
+  .maintenance-fixed-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    border: 1px solid #e1eaf4;
+    border-radius: 7px;
+    color: #32455e;
+    background: #f5f8fc;
+  }
+
+  .project-status-radio {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    .el-radio.is-bordered {
+      display: flex;
+      align-items: center;
+      flex: 1;
+      height: 40px;
+      margin: 0;
+      padding: 0 10px;
+      border-radius: 7px;
+    }
+    .is-active.is-checked { border-color: #08734f; background: #edf8f1; }
+    .is-active .el-radio__input.is-checked .el-radio__inner { border-color: #08734f; background: #08734f; }
+    .is-active .el-radio__input.is-checked + .el-radio__label { color: #08734f; }
+    .is-stopped.is-checked { border-color: #64758a; background: #f0f3f7; }
+    .is-stopped .el-radio__input.is-checked .el-radio__inner { border-color: #64758a; background: #64758a; }
+    .is-stopped .el-radio__input.is-checked + .el-radio__label { color: #47586e; }
   }
 
   .inspection-radio {

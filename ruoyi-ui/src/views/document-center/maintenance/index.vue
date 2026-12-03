@@ -47,9 +47,21 @@
             <template slot-scope="{ row }">{{ frequencies[row.serviceFrequency] || '—' }}</template>
           </el-table-column>
           <el-table-column label="项目负责人" min-width="110" prop="manager" show-overflow-tooltip />
-          <el-table-column label="状态" width="84">
+          <el-table-column label="合同期限" min-width="125" class-name="maintenance-date">
             <template slot-scope="{ row }">
-              <el-tag size="small" :type="row.status === 'active' ? 'success' : 'info'">{{ projectStatuses[row.status] }}</el-tag>
+              <div v-if="row.contractStart">{{ row.contractStart }}</div>
+              <div v-if="row.contractEnd" class="contract-end">至 {{ row.contractEnd }}</div>
+              <span v-if="!row.contractStart && !row.contractEnd">—</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="状态" width="112">
+            <template slot-scope="{ row }">
+              <div class="project-status">
+                <el-switch :value="row.status" active-value="active" inactive-value="stopped" :width="32"
+                  :disabled="Boolean(statusSaving[row.id])"
+                  :aria-label="row.name + ' 项目启用状态'" @change="changeStatus(row, $event)" />
+                <span>{{ projectStatuses[row.status] }}</span>
+              </div>
             </template>
           </el-table-column>
           <el-table-column label="操作" width="104">
@@ -104,7 +116,7 @@
 
 <script>
 import {
-  createMaintenanceRecord, errorMessage, getProject, listMaintenanceRecords, listProjects, saveProject
+  createMaintenanceRecord, errorMessage, getProject, listMaintenanceRecords, listProjects, saveProject, updateProjectStatus
 } from '@/api/document-center'
 import DocumentReview from '../review'
 import FieldDialog from './FieldDialog'
@@ -117,7 +129,7 @@ export default {
   data() {
     return {
       filters: { keyword: '', status: '' }, projects: [], project: null, records: [], form: '', initial: {},
-      saving: false, loading: false, loadVersion: 0, error: '', frequencies, projectFields, recordFields, projectStatuses
+      statusSaving: {}, saving: false, loading: false, loadVersion: 0, error: '', frequencies, projectFields, recordFields, projectStatuses
     }
   },
   computed: {
@@ -155,6 +167,22 @@ export default {
       if (this.$router.resolve(next).route.fullPath !== this.$route.fullPath) this.$router.push(next)
     },
     filterProjects() { this.load() },
+    async changeStatus(project, status) {
+      if (this.statusSaving[project.id]) return
+      this.$set(this.statusSaving, project.id, true)
+      try {
+        const updated = await updateProjectStatus(project.id, status)
+        const row = this.projects.find(item => item.id === updated.id)
+        if (row) row.status = updated.status
+        if (this.project && this.project.id === updated.id) this.project.status = updated.status
+        this.$modal.msgSuccess('项目已' + this.projectStatuses[updated.status])
+        if (!this.projectId && (this.filters.status || this.loading)) await this.load()
+      } catch (error) {
+        this.$modal.msgError(errorMessage(error))
+      } finally {
+        this.$delete(this.statusSaving, project.id)
+      }
+    },
     async load() {
       const version = ++this.loadVersion
       const projectId = this.projectId
@@ -220,6 +248,9 @@ export default {
 .maintenance-heading h1 { margin: 0; font-size: 26px; font-weight: 650; color: #172844; overflow-wrap: anywhere; }
 .project-caption { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 9px; color: #52637a; }
 .maintenance-error { margin-bottom: 12px; }
+.project-status { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.project-status .el-switch { flex: none; }
+.contract-end { color: #53657b; }
 .maintenance-search { display: flex; flex-wrap: wrap; gap: 10px; padding: 16px; border-bottom: 1px solid #e7edf4; }
 .maintenance-search .el-input { width: 260px; }
 .maintenance-search .el-select { width: 138px; }

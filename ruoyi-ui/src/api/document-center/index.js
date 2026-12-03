@@ -50,6 +50,7 @@ export const getProject = id => call(`/maintenance-projects/${id}`)
 export const saveProject = (id, data) => id
   ? call(`/maintenance-projects/${id}`, 'put', data)
   : call('/maintenance-projects', 'post', data, false)
+export const updateProjectStatus = (id, status) => call(`/maintenance-projects/${id}/status`, 'patch', { status })
 export const listMaintenanceRecords = projectId => call(`/maintenance-projects/${projectId}/records`)
 export const createMaintenanceRecord = (projectId, data) => call(`/maintenance-projects/${projectId}/records`, 'post', data, false)
 export const updateMaintenanceRecord = (projectId, id, data) => call(
