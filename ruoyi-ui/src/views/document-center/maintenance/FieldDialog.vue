@@ -37,9 +37,12 @@
           <el-button size="small" icon="el-icon-paperclip" @click="$refs.attachmentInput.click()">选择文档和截图</el-button>
           <p class="inspection-result-hint">可选多个文件，保存时一起上传</p>
           <ul v-if="attachments.length" class="inspection-evidence-list">
-            <li v-for="(file, index) in attachments" :key="index">
-              <span :title="file.name">{{ file.name }}</span>
-              <el-button type="text" size="mini" :aria-label="'移除 ' + file.name" @click="attachments.splice(index, 1)">移除</el-button>
+            <li v-for="(attachment, index) in attachments" :key="attachment.id">
+              <img v-if="attachment.thumbnail && !attachment.failed" :src="attachment.thumbnail"
+                :alt="attachment.file.name + ' 缩略图'" class="inspection-thumbnail" @error="attachment.failed = true">
+              <i v-else class="el-icon-document inspection-file-icon" aria-hidden="true" />
+              <span :title="attachment.file.name">{{ attachment.file.name }}</span>
+              <el-button type="text" size="mini" :aria-label="'移除 ' + attachment.file.name" @click="removeAttachment(index)">移除</el-button>
             </li>
           </ul>
         </div>
@@ -54,6 +57,8 @@
 </template>
 
 <script>
+import { screenshotType } from './fields'
+
 export default {
   props: {
     title: { type: String, required: true },
@@ -67,19 +72,32 @@ export default {
   data() {
     const draft = {}
     this.fields.forEach(({ key }) => { draft[key] = this.initial[key] == null ? '' : this.initial[key] })
-    return { draft, attachments: [] }
+    return { draft, attachments: [], nextAttachmentId: 0 }
   },
   mounted() {
     if (this.inspectionCreate) this.$nextTick(() => this.$refs.name[0].focus())
   },
+  beforeDestroy() {
+    this.attachments.forEach(({ thumbnail }) => {
+      if (thumbnail) URL.revokeObjectURL(thumbnail)
+    })
+  },
   methods: {
     addAttachments(event) {
-      this.attachments.push(...event.target.files)
+      for (const file of event.target.files) {
+        const type = screenshotType(file.name)
+        const thumbnail = type ? URL.createObjectURL(file.slice(0, file.size, type)) : ''
+        this.attachments.push({ id: this.nextAttachmentId++, file, thumbnail, failed: false })
+      }
       event.target.value = ''
+    },
+    removeAttachment(index) {
+      const [{ thumbnail }] = this.attachments.splice(index, 1)
+      if (thumbnail) URL.revokeObjectURL(thumbnail)
     },
     submit() {
       if (!this.busy) this.$refs.form.validate(valid => {
-        if (valid) this.$emit('save', this.draft, this.attachments)
+        if (valid) this.$emit('save', this.draft, this.attachments.map(({ file }) => file))
       })
     }
   }
@@ -213,13 +231,25 @@ export default {
     li {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
+      padding: 5px 0;
       border-top: 1px solid #e4eaf2;
       line-height: 1.4;
     }
 
-    span { min-width: 0; overflow-wrap: anywhere; }
+    span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   }
+
+  .inspection-thumbnail, .inspection-file-icon {
+    width: 56px;
+    height: 42px;
+    flex: none;
+    border: 1px solid #dbe5f0;
+    border-radius: 5px;
+    background: #fff;
+  }
+
+  .inspection-thumbnail { display: block; object-fit: contain; }
+  .inspection-file-icon { display: grid; place-items: center; color: #627388; font-size: 17px; }
 }
 </style>

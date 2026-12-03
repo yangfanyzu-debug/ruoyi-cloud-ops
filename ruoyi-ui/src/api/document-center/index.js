@@ -99,20 +99,35 @@ export function previewUrl(documentId) {
 }
 
 export const downloadDocument = document => downloadFile(`/documents/${document.id}/download`, document.fileName)
-export const downloadInspectionAttachment = attachment => downloadFile(
-  `/inspection-attachments/${attachment.id}/download`, attachment.fileName
+export const downloadInspectionAttachment = async attachment => {
+  saveAs(await getInspectionAttachment(attachment), attachment.fileName)
+}
+
+export const getInspectionAttachment = attachment => readFile(
+  `/inspection-attachments/${attachment.id}/download`
 )
 
 async function downloadFile(path, fileName) {
-  const blob = await request({
-    url: prefix + path,
-    responseType: 'blob'
-  })
+  saveAs(await readFile(path), fileName)
+}
+
+async function readFile(path) {
+  try {
+    const blob = await request({ url: prefix + path, responseType: 'blob' })
+    return await fileResponse(blob)
+  } catch (error) {
+    const response = error.response && error.response.data
+    if (response instanceof Blob) await fileResponse(response)
+    throw error
+  }
+}
+
+async function fileResponse(blob) {
   if (blob.type.includes('json')) {
     const error = JSON.parse(await blob.text())
-    throw new Error(error.msg || '下载失败')
+    throw new Error(error.msg || '读取文件失败')
   }
-  saveAs(blob, fileName)
+  return blob
 }
 
 export function errorMessage(error) {

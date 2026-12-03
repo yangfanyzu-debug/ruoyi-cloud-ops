@@ -37,8 +37,9 @@
             <template slot-scope="{ row }">
               <div v-if="row.attachments.length" class="attachments">
                 <button v-for="file in row.attachments" :key="file.id" type="button" class="attachment"
-                  :title="file.fileName" @click="download(file)">
-                  <i class="el-icon-paperclip" aria-hidden="true" /><span>{{ file.fileName }}</span>
+                  :title="(screenshotType(file.fileName) ? '预览 ' : '下载 ') + file.fileName" @click="openAttachment(file)">
+                  <i :class="screenshotType(file.fileName) ? 'el-icon-picture-outline' : 'el-icon-download'" aria-hidden="true" />
+                  <span>{{ file.fileName }}</span>
                 </button>
               </div>
               <el-upload action="" :show-file-list="false" :accept="attachmentTypes"
@@ -57,15 +58,26 @@
       :busy="saving" @close="editingRecord = false" @save="saveRecord" />
     <field-dialog v-if="draft" :title="draft.id ? '编辑巡检项' : '新增巡检项'" :fields="itemFields" :initial="draft"
       :busy="saving" :inspection-create="!draft.id" :attachment-types="attachmentTypes" :save-error="itemSaveError" @close="draft = null" @save="save" />
+    <el-dialog v-if="preview" :title="preview.file.fileName" :visible="true" top="5vh"
+      width="min(1080px, calc(100vw - 24px))" append-to-body @close="closePreview">
+      <div v-loading="preview.loading" class="screenshot-stage">
+        <el-alert v-if="preview.error" :title="preview.error" type="error" :closable="false" show-icon />
+        <img v-else-if="preview.url" :src="preview.url" :alt="preview.file.fileName"
+          class="screenshot-full" @load="preview.loading = false" @error="failPreview">
+      </div>
+      <div slot="footer">
+        <el-button size="small" icon="el-icon-download" @click="download(preview.file)">下载截图</el-button>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
 <script>
 import {
-  downloadInspectionAttachment, errorMessage, getMaintenanceRecord, saveInspectionItem, updateMaintenanceRecord, uploadInspectionAttachment
+  downloadInspectionAttachment, errorMessage, getInspectionAttachment, getMaintenanceRecord, saveInspectionItem, updateMaintenanceRecord, uploadInspectionAttachment
 } from '@/api/document-center'
 import FieldDialog from './FieldDialog'
-import { inspectionResults, itemFields, recordFields } from './fields'
+import { inspectionResults, itemFields, recordFields, screenshotType } from './fields'
 
 export default {
   components: { FieldDialog },
@@ -77,10 +89,11 @@ export default {
     return {
       record: null, draft: null, itemSaveError: '', editingRecord: false, loading: true, saving: false, uploadingId: null, error: '',
       attachmentTypes: '.pdf,.doc,.docx,.xls,.xlsx,.txt,.md,.png,.jpg,.jpeg,.webp',
-      inspectionResults, itemFields, recordFields
+      inspectionResults, itemFields, recordFields, screenshotType, preview: null
     }
   },
   created() { this.load() },
+  beforeDestroy() { this.closePreview() },
   methods: {
     async load() {
       this.error = ''
@@ -139,6 +152,32 @@ export default {
       } finally {
         this.uploadingId = null
       }
+    },
+    async openAttachment(file) {
+      const type = screenshotType(file.fileName)
+      if (!type) return this.download(file)
+
+      this.closePreview()
+      const preview = { file, loading: true, url: '', error: '' }
+      this.preview = preview
+      try {
+        const blob = await getInspectionAttachment(file)
+        if (this.preview !== preview) return
+        preview.url = URL.createObjectURL(blob.slice(0, blob.size, type))
+      } catch (error) {
+        if (this.preview !== preview) return
+        preview.error = errorMessage(error)
+        preview.loading = false
+      }
+    },
+    failPreview() {
+      if (!this.preview) return
+      this.preview.error = '无法显示这张截图，可下载原文件查看'
+      this.preview.loading = false
+    },
+    closePreview() {
+      if (this.preview && this.preview.url) URL.revokeObjectURL(this.preview.url)
+      this.preview = null
     },
     async download(file) {
       try {
@@ -232,4 +271,19 @@ small { color: #53657b; font-weight: 400; margin-left: 8px; }
 .attachment i { margin-top: 3px; }
 .attachment:hover { background: #e3f0ff; text-decoration: underline; }
 .upload-attachment { padding: 5px 0; color: #165b9f; }
+
+.screenshot-stage {
+  display: grid;
+  place-items: center;
+  min-height: 120px;
+  border-radius: 8px;
+  background: #f1f5fa;
+}
+
+.screenshot-full {
+  display: block;
+  max-width: 100%;
+  max-height: 68vh;
+  object-fit: contain;
+}
 </style>

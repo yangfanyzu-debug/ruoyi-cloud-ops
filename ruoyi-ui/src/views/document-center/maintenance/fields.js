@@ -35,3 +35,12 @@ export const itemFields = [
   { key: 'result', label: '检查结果', type: 'radio', options: checkedResults, wide: true },
   { key: 'remark', label: '备注', type: 'textarea', placeholder: '记录实际发现或后续处理事项' }
 ]
+
+const screenshotTypes = new Map([
+  ['png', 'image/png'], ['jpg', 'image/jpeg'], ['jpeg', 'image/jpeg'], ['webp', 'image/webp']
+])
+
+export function screenshotType(name) {
+  const extension = name.slice(name.lastIndexOf('.') + 1).toLowerCase()
+  return screenshotTypes.get(extension)
+}
