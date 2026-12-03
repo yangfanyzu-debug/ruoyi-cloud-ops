@@ -1,6 +1,7 @@
 <template>
   <el-dialog :title="title" :visible="true" :close-on-click-modal="false" :show-close="!busy"
-    :close-on-press-escape="!busy" top="6vh" custom-class="maintenance-dialog" append-to-body @close="$emit('close')">
+    :close-on-press-escape="!busy" top="6vh" :custom-class="inspectionCreate ? 'maintenance-dialog inspection-create-dialog' : 'maintenance-dialog'"
+    append-to-body @close="$emit('close')">
     <el-form ref="form" :model="draft" label-position="top" class="maintenance-form"
       :disabled="busy" @submit.native.prevent="submit">
       <template v-for="field in fields">
@@ -8,8 +9,12 @@
         <el-form-item :key="field.key" :label="field.label" :prop="field.key"
           :class="{ 'full-width': field.wide || field.type === 'textarea' }"
           :rules="field.required ? [{ required: true, message: '请填写' + field.label }] : []">
+          <template v-if="inspectionCreate && field.type === 'textarea'" slot="label">
+            {{ field.label }} <span class="inspection-optional">选填</span>
+          </template>
           <el-radio-group v-if="field.type === 'radio'" v-model="draft[field.key]" :aria-label="field.label" class="inspection-radio">
             <el-radio v-for="(label, value) in field.options" :key="value" :label="value" :class="'is-' + value" border>
+              <i v-if="inspectionCreate" :class="value === 'normal' ? 'el-icon-circle-check' : 'el-icon-warning-outline'" aria-hidden="true" />
               {{ label }}
             </el-radio>
           </el-radio-group>
@@ -19,14 +24,17 @@
           </el-select>
           <el-date-picker v-else-if="field.type === 'date'" v-model="draft[field.key]" value-format="yyyy-MM-dd"
             type="date" :placeholder="'请选择' + field.label" />
-          <el-input v-else v-model.trim="draft[field.key]" :type="field.type || 'text'" :rows="2"
+          <el-input v-else :ref="field.key" v-model.trim="draft[field.key]" :type="field.type || 'text'" :rows="2"
+            :placeholder="inspectionCreate ? field.placeholder : undefined"
             :maxlength="field.type === 'textarea' ? 4000 : 128" />
+          <div v-if="inspectionCreate && field.type === 'radio'" class="inspection-result-hint">未选择时保存为待检查</div>
         </el-form-item>
       </template>
     </el-form>
+    <el-alert v-if="saveError" :title="saveError" type="error" :closable="false" show-icon />
     <div slot="footer">
       <el-button size="small" :disabled="busy" @click="$emit('close')">取消</el-button>
-      <el-button size="small" type="primary" :loading="busy" @click="submit">保存</el-button>
+      <el-button size="small" type="primary" :loading="busy" @click="submit">{{ inspectionCreate ? '保存巡检项' : '保存' }}</el-button>
     </div>
   </el-dialog>
 </template>
@@ -37,12 +45,17 @@ export default {
     title: { type: String, required: true },
     fields: { type: Array, required: true },
     initial: { type: Object, required: true },
-    busy: Boolean
+    busy: Boolean,
+    inspectionCreate: Boolean,
+    saveError: { type: String, default: '' }
   },
   data() {
     const draft = {}
     this.fields.forEach(({ key }) => { draft[key] = this.initial[key] == null ? '' : this.initial[key] })
     return { draft }
+  },
+  mounted() {
+    if (this.inspectionCreate) this.$nextTick(() => this.$refs.name[0].focus())
   },
   methods: {
     submit() {
@@ -136,5 +149,34 @@ export default {
     .el-dialog__body { padding-inline: 16px; }
     .maintenance-form { grid-template-columns: 1fr; }
   }
+}
+
+.inspection-create-dialog {
+  width: min(560px, calc(100vw - 32px));
+
+  .el-dialog__header { padding-block: 17px; }
+  .el-dialog__body { padding-top: 16px; }
+  .el-dialog__footer { background: #fff; }
+  .maintenance-form { grid-template-columns: 1fr; }
+  .maintenance-form .el-form-item { margin-bottom: 16px; }
+  .el-form-item__label { font-size: 13px; }
+  .el-input__inner:focus, .el-textarea__inner:focus { box-shadow: 0 0 0 3px #e7f2ff; }
+
+  .inspection-optional { margin-left: 5px; color: #627388; font-size: 12px; font-weight: 400; }
+
+  .inspection-radio {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+
+    .el-radio.is-bordered { min-width: 0; height: 46px; border-color: #d5e0ec; background: #f7f9fc; }
+    .el-radio.is-bordered:hover, .el-radio.is-focus { border-color: #76a8da; }
+    .el-radio.is-bordered.is-checked { border-color: var(--radio-ink); background: var(--radio-bg); }
+    .el-radio:focus-visible { outline: 2px solid #286ab0; outline-offset: 2px; }
+    .el-radio__label { display: flex; align-items: center; gap: 5px; }
+    .el-radio__label i { font-size: 16px; color: var(--radio-ink); }
+  }
+
+  .inspection-result-hint { color: #627388; font-size: 12px; line-height: 17px; margin-top: 5px; }
 }
 </style>

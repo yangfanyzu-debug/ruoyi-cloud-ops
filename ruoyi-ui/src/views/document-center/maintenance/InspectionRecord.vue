@@ -16,7 +16,7 @@
       <section class="dc-panel maintenance-table-panel">
         <div class="dc-panel-head">
           <h2>巡检项 <small>{{ record.items.length }} 项</small></h2>
-          <el-button type="primary" size="small" icon="el-icon-plus" @click="draft = { result: 'pending' }">新增巡检项</el-button>
+          <el-button type="primary" size="small" icon="el-icon-plus" @click="openItem()">新增巡检项</el-button>
         </div>
         <el-table class="maintenance-table" :data="record.items" row-key="id" empty-text="暂无巡检项">
           <el-table-column label="指标" min-width="175">
@@ -48,7 +48,7 @@
             </template>
           </el-table-column>
           <el-table-column label="操作" width="92">
-            <template slot-scope="{ row }"><el-button size="mini" class="maintenance-row-button" @click="draft = row">编辑</el-button></template>
+            <template slot-scope="{ row }"><el-button size="mini" class="maintenance-row-button" @click="openItem(row)">编辑</el-button></template>
           </el-table-column>
         </el-table>
       </section>
@@ -56,7 +56,7 @@
     <field-dialog v-if="editingRecord" title="编辑维保记录" :fields="recordFields" :initial="record"
       :busy="saving" @close="editingRecord = false" @save="saveRecord" />
     <field-dialog v-if="draft" :title="draft.id ? '编辑巡检项' : '新增巡检项'" :fields="itemFields" :initial="draft"
-      :busy="saving" @close="draft = null" @save="save" />
+      :busy="saving" :inspection-create="!draft.id" :save-error="itemSaveError" @close="draft = null" @save="save" />
   </div>
 </template>
 
@@ -75,7 +75,7 @@ export default {
   },
   data() {
     return {
-      record: null, draft: null, editingRecord: false, loading: true, saving: false, uploadingId: null, error: '',
+      record: null, draft: null, itemSaveError: '', editingRecord: false, loading: true, saving: false, uploadingId: null, error: '',
       attachmentTypes: '.pdf,.doc,.docx,.xls,.xlsx,.txt,.md,.png,.jpg,.jpeg,.webp',
       inspectionResults, itemFields, recordFields
     }
@@ -106,7 +106,12 @@ export default {
         this.saving = false
       }
     },
+    openItem(item = { result: 'pending' }) {
+      this.itemSaveError = ''
+      this.draft = item
+    },
     async save(data) {
+      this.itemSaveError = ''
       this.saving = true
       try {
         const item = await saveInspectionItem(this.recordId, this.draft.id, data)
@@ -116,7 +121,7 @@ export default {
         this.draft = null
         this.$modal.msgSuccess('巡检项已保存')
       } catch (error) {
-        this.$modal.msgError(errorMessage(error))
+        this.itemSaveError = errorMessage(error)
       } finally {
         this.saving = false
       }

@@ -30,8 +30,8 @@ export const recordFields = [
 ]
 
 export const itemFields = [
-  { key: 'name', label: '指标名称', required: true, wide: true },
-  { key: 'description', label: '指标描述', type: 'textarea' },
+  { key: 'name', label: '指标名称', required: true, wide: true, placeholder: '例如：数据库备份检查' },
+  { key: 'description', label: '指标描述', type: 'textarea', placeholder: '填写检查范围或判断标准' },
   { key: 'result', label: '检查结果', type: 'radio', options: checkedResults, wide: true },
-  { key: 'remark', label: '备注', type: 'textarea' }
+  { key: 'remark', label: '备注', type: 'textarea', placeholder: '记录实际发现或后续处理事项' }
 ]
