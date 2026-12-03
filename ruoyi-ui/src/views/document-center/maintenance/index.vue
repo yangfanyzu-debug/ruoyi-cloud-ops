@@ -25,7 +25,7 @@
 
       <el-alert v-if="error" class="maintenance-error" :title="error" type="error" :closable="false" show-icon />
 
-      <section v-if="!projectId" class="dc-panel">
+      <section v-if="!projectId" class="dc-panel maintenance-table-panel">
         <el-form class="maintenance-search" size="small" @submit.native.prevent="filterProjects">
           <el-input v-model="filters.keyword" clearable prefix-icon="el-icon-search" aria-label="搜索项目"
             placeholder="搜索项目名称或合同编号" @clear="filterProjects" />
@@ -34,10 +34,10 @@
           </el-select>
           <el-button type="primary" size="small" native-type="submit">查询</el-button>
         </el-form>
-        <el-table :data="projects" row-key="id" empty-text="暂无维保项目">
+        <el-table class="maintenance-table" :data="projects" row-key="id" empty-text="暂无维保项目">
           <el-table-column label="项目名称" min-width="220">
             <template slot-scope="{ row }">
-              <el-button type="text" class="project-link" @click="navigate(row.id)">{{ row.name }}</el-button>
+              <el-button type="text" class="maintenance-link" @click="navigate(row.id)">{{ row.name }}</el-button>
             </template>
           </el-table-column>
           <el-table-column label="合同编号" min-width="130" prop="contractNumber" show-overflow-tooltip />
@@ -52,8 +52,8 @@
               <el-tag size="small" :type="row.status === 'active' ? 'success' : 'info'">{{ projectStatuses[row.status] }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="85">
-            <template slot-scope="{ row }"><el-button size="small" type="text" @click="navigate(row.id)">查看</el-button></template>
+          <el-table-column label="操作" width="104">
+            <template slot-scope="{ row }"><el-button size="mini" class="maintenance-row-button" @click="navigate(row.id)">查看<i class="el-icon-arrow-right el-icon--right" /></el-button></template>
           </el-table-column>
         </el-table>
       </section>
@@ -75,23 +75,23 @@
           </dl>
         </section>
         <document-review v-else-if="tab === 'documents'" :key="project.id" :project-id="project.id" />
-        <section v-else class="dc-panel">
+        <section v-else class="dc-panel maintenance-table-panel">
           <div class="dc-panel-head">
             <h2>维保记录</h2>
             <el-button type="primary" size="small" icon="el-icon-plus" @click="form = 'record'; initial = { serviceType: 'inspection' }">新建维保记录</el-button>
           </div>
-          <el-table :data="records" row-key="id" empty-text="暂无维保记录">
+          <el-table class="maintenance-table" :data="records" row-key="id" empty-text="暂无维保记录">
             <el-table-column label="服务类型" min-width="120">
-              <template slot-scope="{ row }"><el-button type="text" @click="navigate(project.id, 'records', row.id)">定期巡检</el-button></template>
+              <template slot-scope="{ row }"><el-button type="text" class="maintenance-link" @click="navigate(project.id, 'records', row.id)">定期巡检</el-button></template>
             </el-table-column>
-            <el-table-column label="实际到场日期" min-width="120" prop="arrivalDate" />
-            <el-table-column label="实际离场日期" min-width="120">
+            <el-table-column label="实际到场日期" min-width="122" prop="arrivalDate" class-name="maintenance-date" />
+            <el-table-column label="实际离场日期" min-width="122" class-name="maintenance-date">
               <template slot-scope="{ row }">{{ row.departureDate || '—' }}</template>
             </el-table-column>
             <el-table-column label="主服务人员" min-width="120" prop="leadPerson" />
             <el-table-column label="服务内容" min-width="160" prop="description" show-overflow-tooltip />
-            <el-table-column label="操作" width="85">
-              <template slot-scope="{ row }"><el-button type="text" size="small" @click="navigate(project.id, 'records', row.id)">进入</el-button></template>
+            <el-table-column label="操作" width="104">
+              <template slot-scope="{ row }"><el-button size="mini" class="maintenance-row-button" @click="navigate(project.id, 'records', row.id)">进入<i class="el-icon-arrow-right el-icon--right" /></el-button></template>
             </el-table-column>
           </el-table>
         </section>
@@ -212,6 +212,7 @@ export default {
 </script>
 
 <style lang="scss" src="../dc.scss" />
+<style lang="scss" src="./table.scss" />
 <style scoped>
 .maintenance-page { max-width: 1320px; margin: 0 auto; min-height: calc(100vh - 124px); }
 .maintenance-path { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: #52637a; }
@@ -219,10 +220,9 @@ export default {
 .maintenance-heading h1 { margin: 0; font-size: 26px; font-weight: 650; color: #172844; overflow-wrap: anywhere; }
 .project-caption { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 9px; color: #52637a; }
 .maintenance-error { margin-bottom: 12px; }
-.maintenance-search { display: flex; flex-wrap: wrap; gap: 10px; padding: 16px; }
+.maintenance-search { display: flex; flex-wrap: wrap; gap: 10px; padding: 16px; border-bottom: 1px solid #e7edf4; }
 .maintenance-search .el-input { width: 260px; }
 .maintenance-search .el-select { width: 138px; }
-.project-link { font-weight: 600; white-space: normal; text-align: left; }
 .maintenance-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 20px; margin: 0; padding: 6px 20px 14px; }
 .maintenance-details > div { min-width: 0; padding: 14px 0; border-bottom: 1px solid #e9edf3; }
 .maintenance-details .full-width { grid-column: 1 / -1; border-bottom: 0; }
