@@ -45,12 +45,36 @@ export const saveDefaultPrompt = content => call('/settings/default-prompt', 'pu
 export const getPdfVisionModel = () => call('/settings/pdf-vision-model')
 export const savePdfVisionModel = modelConfigId => call('/settings/pdf-vision-model', 'put', { modelConfigId })
 
-export function uploadDocument(file, uploader) {
+export const listProjects = query => call('/maintenance-projects', 'get', query)
+export const getProject = id => call(`/maintenance-projects/${id}`)
+export const saveProject = (id, data) => id
+  ? call(`/maintenance-projects/${id}`, 'put', data)
+  : call('/maintenance-projects', 'post', data, false)
+export const listMaintenanceRecords = projectId => call(`/maintenance-projects/${projectId}/records`)
+export const createMaintenanceRecord = (projectId, data) => call(`/maintenance-projects/${projectId}/records`, 'post', data, false)
+export const updateMaintenanceRecord = (projectId, id, data) => call(
+  `/maintenance-projects/${projectId}/records/${id}`, 'put', data
+)
+export const getMaintenanceRecord = id => call(`/maintenance-records/${id}`)
+export const saveInspectionItem = (recordId, itemId, data) => {
+  const path = `/maintenance-records/${recordId}/items`
+  return itemId ? call(`${path}/${itemId}`, 'put', data)
+    : call(path, 'post', data, false)
+}
+export const uploadInspectionAttachment = (itemId, file) => uploadFile(`/inspection-items/${itemId}/attachments`, file)
+
+export function uploadDocument(file, uploader, projectId) {
+  return uploadFile('/documents', file, { uploader: uploader || '', projectId })
+}
+
+function uploadFile(path, file, fields = {}) {
   const formData = new FormData()
   formData.append('file', file)
-  formData.append('uploader', uploader || '')
+  Object.keys(fields).forEach(key => {
+    if (fields[key] != null && fields[key] !== '') formData.append(key, fields[key])
+  })
   return request({
-    url: prefix + '/documents',
+    url: prefix + path,
     method: 'post',
     data: formData,
     headers: {
@@ -65,16 +89,21 @@ export function previewUrl(documentId) {
   return process.env.VUE_APP_BASE_API + prefix + `/documents/${documentId}/preview`
 }
 
-export async function downloadDocument(document) {
+export const downloadDocument = document => downloadFile(`/documents/${document.id}/download`, document.fileName)
+export const downloadInspectionAttachment = attachment => downloadFile(
+  `/inspection-attachments/${attachment.id}/download`, attachment.fileName
+)
+
+async function downloadFile(path, fileName) {
   const blob = await request({
-    url: `${prefix}/documents/${document.id}/download`,
+    url: prefix + path,
     responseType: 'blob'
   })
   if (blob.type.includes('json')) {
     const error = JSON.parse(await blob.text())
     throw new Error(error.msg || '下载失败')
   }
-  saveAs(blob, document.fileName)
+  saveAs(blob, fileName)
 }
 
 export function errorMessage(error) {

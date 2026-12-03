@@ -1,0 +1,37 @@
+export const frequencies = {
+  weekly: '每周', monthly: '每月', quarterly: '每季度', semiannual: '每半年',
+  annual: '每年', as_needed: '按需'
+}
+
+export const projectStatuses = { active: '启用', stopped: '停止' }
+export const inspectionResults = { pending: '待检查', normal: '正常', abnormal: '异常' }
+export const resultTypes = { pending: 'info', normal: 'success', abnormal: 'danger' }
+
+export const projectFields = [
+  { key: 'name', label: '项目名称', required: true },
+  { key: 'contractNumber', label: '合同编号' },
+  { key: 'clientName', label: '甲方单位' },
+  { key: 'providerName', label: '服务单位' },
+  { key: 'serviceSystem', label: '服务系统' },
+  { key: 'serviceLocation', label: '服务地点' },
+  { key: 'serviceFrequency', label: '服务频次', options: frequencies },
+  { key: 'manager', label: '项目负责人' },
+  { key: 'contractStart', label: '合同起始时间', type: 'date' },
+  { key: 'status', label: '状态', options: projectStatuses },
+  { key: 'description', label: '服务内容', type: 'textarea' }
+]
+
+export const recordFields = [
+  { key: 'serviceType', label: '服务类型', options: { inspection: '定期巡检' } },
+  { key: 'leadPerson', label: '主服务人员', required: true },
+  { key: 'arrivalDate', label: '实际到场日期', required: true, type: 'date' },
+  { key: 'departureDate', label: '实际离场日期', type: 'date' },
+  { key: 'description', label: '服务内容', type: 'textarea' }
+]
+
+export const itemFields = [
+  { key: 'name', label: '指标名称', required: true },
+  { key: 'result', label: '检查结果', options: inspectionResults },
+  { key: 'description', label: '指标描述', type: 'textarea' },
+  { key: 'remark', label: '备注', type: 'textarea' }
+]

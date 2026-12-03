@@ -1,5 +1,5 @@
 <template>
-<div class="dc-workbench dc-list-page">
+<div class="dc-workbench dc-list-page" :class="{ 'dc-embedded': projectId }">
   <el-alert
     v-if="error"
     :title="error"
@@ -10,7 +10,7 @@
   />
   <section class="dc-panel dc-list-panel">
     <div class="dc-panel-head">
-      <h2>文档审核 <span class="dc-count">{{ total }} 份</span></h2>
+      <h2>{{ projectId ? '项目文档' : '文档审核' }} <span class="dc-count">{{ total }} 份</span></h2>
       <el-button
         type="primary"
         size="small"
@@ -34,6 +34,10 @@
     </div>
 
     <div class="dc-toolbar">
+      <el-select v-if="!projectId" v-model="query.projectId" size="small" filterable clearable placeholder="全部维保项目" @change="search">
+        <el-option label="未关联项目" value="unassigned" />
+        <el-option v-for="project in projects" :key="project.id" :label="project.name" :value="project.id" />
+      </el-select>
       <el-input
         v-model="query.keyword"
         size="small"
@@ -64,6 +68,10 @@
         stripe
         class="dc-table"
       >
+        <el-table-column v-if="!projectId" label="维保项目" min-width="150" show-overflow-tooltip>
+          <template slot-scope="{ row }">{{ row.projectName || '未关联项目' }}</template>
+        </el-table-column>
+
         <el-table-column
           label="文档"
           min-width="220"
@@ -183,6 +191,9 @@
     width="520px"
     append-to-body
   >
+    <el-select v-if="!projectId" v-model="uploadProjectId" class="dc-upload-project" filterable placeholder="选择所属维保项目">
+      <el-option v-for="project in projects" :key="project.id" :label="project.name" :value="project.id" />
+    </el-select>
     <el-upload
       ref="upload"
       drag
@@ -216,6 +227,7 @@ import {
   deleteDocument,
   errorMessage,
   listDocuments,
+  listProjects,
   uploadDocument
 } from '@/api/document-center'
 import { formatConclusion, formatDateTime } from './format'
@@ -230,6 +242,7 @@ const STATUS_TEXT = {
 
 export default {
   name: 'DocumentCenterReview',
+  props: { projectId: { type: Number, default: null } },
   data() {
     return {
       loading: false,
@@ -240,9 +253,12 @@ export default {
       total: 0,
       counts: {},
       uploadFile: null,
+      uploadProjectId: null,
+      projects: [],
+      loadVersion: 0,
       accept: '.docx,.pdf,.txt,.md',
       activeFilter: 'all',
-      query: { pageNum: 1, pageSize: 20, keyword: '', status: '', conclusion: '' }
+      query: { pageNum: 1, pageSize: 20, keyword: '', status: '', conclusion: '', projectId: '' }
     }
   },
   computed: {
@@ -258,6 +274,11 @@ export default {
     }
   },
   created() {
+    if (!this.projectId) {
+      listProjects().then(projects => { this.projects = projects }).catch(error => {
+        this.$modal.msgError(errorMessage(error))
+      })
+    }
     this.load()
   },
   methods: {
@@ -285,17 +306,19 @@ export default {
     },
     noop() {},
     async load() {
+      const version = ++this.loadVersion
       this.loading = true
       this.error = ''
       try {
-        const data = await listDocuments(this.query)
+        const data = await listDocuments({ ...this.query, projectId: this.projectId || this.query.projectId })
+        if (version !== this.loadVersion) return
         this.items = data.items
         this.total = data.total
         this.counts = data.counts || {}
       } catch (error) {
-        this.error = errorMessage(error)
+        if (version === this.loadVersion) this.error = errorMessage(error)
       } finally {
-        this.loading = false
+        if (version === this.loadVersion) this.loading = false
       }
     },
     applyFilter(tile) {
@@ -316,6 +339,7 @@ export default {
     },
     reset() {
       this.query.keyword = ''
+      this.query.projectId = ''
       this.query.status = ''
       this.query.conclusion = ''
       this.activeFilter = 'all'
@@ -332,13 +356,18 @@ export default {
       this.uploadFile = null
     },
     async submitUpload() {
+      const projectId = this.projectId || this.uploadProjectId
+      if (!projectId) {
+        this.$modal.msgWarning('请选择所属维保项目')
+        return
+      }
       if (!this.uploadFile) {
         this.$modal.msgWarning('请先选择要上传的文档')
         return
       }
       this.uploading = true
       try {
-        const document = await uploadDocument(this.uploadFile, this.$store.getters.name)
+        const document = await uploadDocument(this.uploadFile, this.$store.getters.name, projectId)
         this.$modal.msgSuccess('上传成功')
         this.uploadFile = null
         this.$refs.upload.clearFiles()
@@ -408,10 +437,11 @@ export default {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
   padding: 12px 18px;
 
-  .el-input {
-    width: 230px;
+  .el-input, .el-select {
+    width: 200px;
   }
 }
 
@@ -419,6 +449,18 @@ export default {
   margin-left: auto;
   color: var(--dc-muted);
   font-size: 12px;
+}
+
+.dc-upload-project {
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.dc-embedded {
+  padding: 0;
+  min-height: 0;
+
+  .dc-list-panel { min-height: 0; }
 }
 
 .dc-list-body {
