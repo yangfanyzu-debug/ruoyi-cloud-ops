@@ -1,6 +1,8 @@
 -- Agent 管理菜单接入脚本
 -- 在 RuoYi `ry-cloud` 数据库执行。脚本会创建一个目录和 4 个子菜单，并授权给所有正常角色。
 
+SET NAMES utf8mb4;
+
 SET @agent_mgmt_parent_name = 'Agent管理';
 SET @agent_mgmt_parent_path = 'agent-mgmt';
 
