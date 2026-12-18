@@ -1,6 +1,8 @@
 -- Skill IDE 菜单接入脚本
 -- 建议在 ry-cloud 库中执行
 
+SET NAMES utf8mb4;
+
 SET @skill_ide_menu_path = 'http://192.168.0.140/skill-ide/';
 SET @skill_ide_menu_name = 'Skill IDE';
 

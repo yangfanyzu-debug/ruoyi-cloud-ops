@@ -40,6 +40,7 @@ assert.match(page, /pending: '排队中'/, 'pending audits must be labeled as qu
 assert.match(page, /查看排队状态/, 'queued audits must expose their queue state')
 assert.match(page, /current-version-label/, 'detail dialog must identify the current version')
 assert.match(page, /retryAudit\(scope\.row\)/, 'system audit failures must offer retry')
+assert.match(page, /<el-button\b[^>]*icon="el-icon-refresh-right"[^>]*aria-label="重新审核"/, 'retry must use a registered icon')
 assert.match(page, /versionAuditSummary/, 'detail versions must display audit summaries or error reasons')
 assert.match(page, /scope\.row\.auditTypeLabel/, 'detail versions must identify initial and revision audits')
 assert.match(reportTable, /scope\.row\.initialAuditStatus/, 'report list must display initial audit status')

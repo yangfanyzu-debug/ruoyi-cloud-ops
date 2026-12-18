@@ -1,0 +1,40 @@
+// 仅保留模块布局，按钮、输入框和标签沿用 RuoYi / Element UI 主题。
+.cr-page {
+  --cr-ink: #303133;
+  --cr-muted: #909399;
+  --cr-line: #dfe5ec;
+  color: var(--cr-ink);
+
+  .cr-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .cr-subtitle {
+    color: var(--cr-muted);
+    font-size: 12px;
+    margin: 0;
+    line-height: 1.6;
+  }
+
+  .cr-surface {
+    background: #fff;
+  }
+
+  .cr-error {
+    margin-bottom: 16px;
+  }
+
+  .cr-mono {
+    font-size: 12px;
+  }
+
+  .cr-empty {
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--cr-muted);
+    font-size: 14px;
+  }
+}

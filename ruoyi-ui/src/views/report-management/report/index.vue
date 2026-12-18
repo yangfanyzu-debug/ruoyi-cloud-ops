@@ -377,12 +377,11 @@
                   <el-button
                     class="icon-action"
                     size="mini"
+                    icon="el-icon-refresh-right"
                     aria-label="重新审核"
                     :loading="retryingVersionId === scope.row.id"
                     @click="retryAudit(scope.row)"
-                  >
-                    <svg-icon icon-class="refresh" />
-                  </el-button>
+                  />
                 </el-tooltip>
                 <el-tooltip v-if="canUploadRevision(detailReport) && isLatestVersion(scope.row) && scope.row.auditStatus === 'failed'" content="上传新版本" placement="top">
                   <el-button class="icon-action" size="mini" aria-label="上传新版本" @click="openUploadFromDetail">
